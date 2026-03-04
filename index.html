@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz for Exam</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .quiz-container { max-width: 800px; margin: 2rem auto; padding: 2rem; background-color: #ffffff; border-radius: 1rem; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); }
+        .option-btn { transition: all 0.2s ease-in-out; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; line-height: 1.5; }
+        .option-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .correct { background-color: #d1fae5 !important; border-color: #10b981 !important; color: #065f46; }
+        .incorrect { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #991b1b; }
+        .selected { background-color: #e0f2fe; border-color: #38bdf8; }
+        .question-nav-btn { transition: all 0.2s ease-in-out; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+        .question-nav-btn.active { background-color: #4f46e5; color: white; border-color: #4f46e5; }
+        .question-nav-btn.answered-correct { background-color: #bfdbfe; border-color: #60a5fa; color: #1e40af; }
+        .question-nav-btn.answered-incorrect { background-color: #fecaca; border-color: #f87171; color: #991b1b; }
+        .question-nav-btn:hover:not(.active) { background-color: #f3f4f6; }
+        .edit-input { width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px; margin-top: 4px; }
+        .edit-label { font-weight: 500; color: #374151; margin-top: 12px; display: block; }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen py-8">
+
+    <div id="quiz-container" class="quiz-container w-full">
+        
+        <div class="text-center mb-8 relative">
+            <h1 class="text-3xl font-bold text-gray-800">Quiz for Exam</h1>
+            <p id="quiz-subtitle" class="text-gray-500 mt-2">Subject: Micology & Parasitology</p>
+            <p class="text-gray-500">Norton University</p>
+            <div class="absolute top-0 left-0 flex gap-2">
+                <button id="practice-sheet-btn" class="bg-blue-100 text-blue-700 font-semibold py-2 px-4 rounded-lg hover:bg-blue-200 text-sm">Practice Sheet</button>
+                <button id="show-all-btn" class="bg-green-100 text-green-700 font-semibold py-2 px-4 rounded-lg hover:bg-green-200 text-sm">Show Answers</button>
+            </div>
+            <button id="edit-quiz-btn" class="absolute top-0 right-0 bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300 text-sm">Edit Quiz</button>
+        </div>
+
+        <div class="text-center mb-6">
+            <div class="inline-flex rounded-md shadow-sm flex-wrap justify-center" role="group">
+                <button id="part1-btn" type="button" class="py-2 px-6 text-sm font-medium text-white bg-indigo-600 rounded-l-lg border border-gray-200 hover:bg-indigo-700">Part 1</button>
+                <button id="part2-btn" type="button" class="py-2 px-6 text-sm font-medium text-gray-900 bg-white border-t border-b border-gray-200 hover:bg-gray-100">Part 2</button>
+                <button id="part3-btn" type="button" class="py-2 px-6 text-sm font-medium text-gray-900 bg-white border border-gray-200 hover:bg-gray-100">Part 3</button>
+                <button id="part4-btn" type="button" class="py-2 px-6 text-sm font-medium text-gray-900 bg-white border-t border-b border-gray-200 hover:bg-gray-100">Part 4</button>
+                <button id="part5-btn" type="button" class="py-2 px-6 text-sm font-medium text-gray-900 bg-white border border-gray-200 hover:bg-gray-100">Part 5</button>
+                <button id="part6-btn" type="button" class="py-2 px-6 text-sm font-medium text-gray-900 bg-white border border-gray-200 hover:bg-gray-100">Part 6</button>
+                <button id="part7-btn" type="button" class="py-2 px-6 text-sm font-medium text-gray-900 bg-white rounded-r-md border border-gray-200 hover:bg-gray-100">Part 7</button>
+            </div>
+        </div>
+
+        <div id="quiz-view">
+            <div class="flex justify-between items-center mb-4">
+                 <div id="main-score-text" class="text-lg font-bold text-indigo-600"></div>
+                 <button id="redo-part-btn" class="bg-orange-100 text-orange-700 font-semibold py-2 px-4 rounded-lg hover:bg-orange-200 text-sm">Redo Part</button>
+            </div>
+            <div id="question-navigation" class="flex flex-wrap justify-center gap-2 mb-6"></div>
+
+            <div id="question-area" class="mb-8">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 id="question-number" class="text-xl font-semibold text-gray-700"></h2>
+                </div>
+                <div id="question-text" class="text-lg text-gray-800 leading-relaxed"></div>
+            </div>
+
+            <div id="answer-area" class="grid grid-cols-1 md-grid-cols-2 gap-4"></div>
+            <div id="feedback-area" class="mt-6 text-center text-lg font-medium"></div>
+
+            <div class="mt-6 text-center">
+                <button id="redo-btn" class="hidden bg-yellow-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-yellow-600 transition-colors duration-300 shadow-lg">Redo Question</button>
+            </div>
+
+            <div class="mt-4 flex justify-between items-center">
+                <button id="prev-btn" class="bg-gray-500 text-white font-bold py-3 px-8 rounded-lg hover:bg-gray-600 transition-colors duration-300 shadow-lg hidden"><span class="font-semibold">&larr; Previous</span></button>
+                <button id="next-btn" class="bg-indigo-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-indigo-700 transition-colors duration-300 shadow-lg hidden ml-auto"><span class="font-semibold">Next Question</span></button>
+            </div>
+
+            <div id="results-area" class="hidden text-center">
+                <div class="mb-4">
+                    <h2 class="text-4xl font-extrabold text-gray-800">Quiz Complete!</h2>
+                </div>
+                <p id="results-score" class="text-2xl text-gray-600 mb-6"></p>
+                <div id="summary" class="text-left mt-8 bg-gray-50 p-6 rounded-lg">
+                    <div class="text-center">
+                        <h3 class="text-xl font-bold text-gray-700">Review Your Answers:</h3>
+                    </div>
+                </div>
+                <button id="restart-btn" class="mt-8 bg-indigo-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-indigo-700 transition-colors duration-300 shadow-lg"><span class="font-semibold">Play Again</span></button>
+            </div>
+        </div>
+
+        <div id="practice-sheet-view" class="hidden"></div>
+        <div id="all-questions-view" class="hidden"></div>
+        <div id="edit-view" class="hidden">
+            <h2 class="text-2xl font-bold text-center mb-6">Edit Quiz Questions</h2>
+            <div id="edit-question-navigation" class="flex flex-wrap justify-center gap-2 mb-6"></div>
+            <div id="edit-questions-container"></div>
+            <div class="flex justify-between items-start mt-8">
+                <button id="add-question-btn" class="bg-green-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-green-700">Add Question</button>
+                <div>
+                    <button id="cancel-edit-btn" class="bg-gray-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-gray-600 mr-4">Cancel</button>
+                    <button id="apply-preview-btn" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700">Apply to Preview</button>
+                    <button id="generate-save-code-btn" class="bg-purple-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-purple-700 ml-4">Generate Save Code</button>
+                </div>
+            </div>
+            <div id="export-area" class="hidden mt-6 p-4 border-2 border-dashed border-purple-400 rounded-lg bg-purple-50">
+                <h3 class="text-lg font-semibold text-purple-800">How to Save Your Changes Permanently</h3>
+                <textarea id="export-output" readonly class="w-full h-64 p-2 border rounded-md bg-gray-100 font-mono text-sm focus:ring-2 focus:ring-indigo-500 mt-4 cursor-pointer"></textarea>
+                <p id="copy-feedback" class="text-purple-700 font-medium text-sm mt-2 h-4"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let quizDataPart1 = [
+        {n:1,t:'m',q:"Ascariasis (ជំងឺព្រូនចង្កឹះ): The increasing prevalence of ascariasis are in: / ការកើនឡើងនៃអត្រាប្រេវ៉ាឡង់នៃជំងឺព្រូនចង្កឹះគឺស្ថិតនៅក្នុង៖",o:["Rainy season / រដូវភ្លៀង","Under developed countries / ប្រទេសមិនទាន់អភិវឌ្ឍ","Tropical and subtropical countries / ប្រទេសតំបន់ត្រូពិក និងអនុត្រូពិក","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B+C / ចម្លើយ A, B និង C"},
+        {n:2,t:'m',q:"Hote definitif of ascariasis include: / ម្ចាស់ផ្ទះចុងក្រោយ (Definitive host) នៃព្រូនចង្កឹះរួមមាន៖",o:["Human / មនុស្ស","Animal / សត្វ","Fish / ត្រី","Water / ទឹក","Others / ផ្សេងៗ"],a:"Human / មនុស្ស"},
+        {n:3,t:'m',q:"Morphology of fertilized egg of ascariasis include: / រូបរាងសណ្ឋាននៃពងព្រូនចង្កឹះដែលមានការបង្កកំណើតរួមមាន៖",o:["Measure between 85-95X43-47mm / មានទំហំចន្លោះ ៨៥-៩៥ x ៤៣-៤៧ មីលីម៉ែត្រ","Thin shelled / សំបកស្តើង","Mammillated / មានរាងពំនូកតូចៗនៅផ្ទៃខាងក្រៅ","Elongated and larger than fertilized egg / រាងទ្រវែង និងធំជាងពងដែលមានបង្កកំណើត","Others / ផ្សេងៗ"],a:"Mammillated / មានរាងពំនូកតូចៗនៅផ្ទៃខាងក្រៅ"},
+        {n:4,t:'m',q:"Morphology of fertilized egg of ascariasis include: / រូបរាងសណ្ឋាននៃពងព្រូនចង្កឹះ (មិនបង្កកំណើត) រួមមាន៖",o:["Elongated and smaller than fertilized egg / រាងទ្រវែង និងតូចជាងពងមានបង្កកំណើត","Measure between 85-95X43-47mm / មានទំហំចន្លោះ ៨៥-៩៥ x ៤៣-៤៧ មីលីម៉ែត្រ","Thin shelled / សំបកស្តើង","B+C / ចម្លើយ B និង C","A+B+C / ចម្លើយ A, B និង C"],a:"B+C / ចម្លើយ B និង C"},
+        {n:5,t:'m',q:"Characteristics the eggs of ascariasis include: / លក្ខណៈពិសេសនៃពងព្រូនចង្កឹះរួមមាន៖",o:["Eggs cannot embryonate in solutions of formalin, H2So4 and HCL. / ពងមិនអាចវិវត្តជាអំប្រ៊ីយ៉ុងក្នុងសូលុយស្យុងហ្វ័រម៉ាលីន, អាស៊ីតស៊ុលហ្វួរីត និងអាស៊ីតក្លរីឌ្រីតបានឡើយ","Eggs are resistant to usual methods of chemical water purification, removed by Filtration and killed by boiling. / ពងធន់នឹងវិធីសាស្ត្រសម្អាតទឹកតាមបែបគីមីធម្មតា អាចយកចេញបានដោយការចម្រោះ និងសម្លាប់ដោយការដាំទឹកឱ្យពុះ","Eggs embryonate but do not hatch until ingested by man / ពងវិវត្តជាអំប្រ៊ីយ៉ុង ប៉ុន្តែមិនញាស់ឡើយ រហូតដល់ត្រូវបានមនុស្សលេបចូល","A+B / ចម្លើយ A និង B","B+C / ចម្លើយ B និង C"],a:"B+C / ចម្លើយ B និង C"},
+        {n:6,t:'m',q:"Morphology adult worm of ascariasis include: / រូបរាងសណ្ឋាននៃព្រូនចង្កឹះពេញវ័យរួមមាន៖",o:["3 large rounded lip. / មានបបូរមាត់រាងមូលធំៗចំនួន ៣","Length 15-35cm / ប្រវែង ១៥-៣៥ សង់ទីម៉ែត្រ","Female is smaller than male. / ព្រូនញីតូចជាងព្រូនឈ្មោល","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B / ចម្លើយ A និង B"},
+        {n:7,t:'m',q:"Causes of ascariasis include: / មូលហេតុនៃជំងឺព្រូនចង្កឹះរួមមាន៖",o:["Human feces are used for fertilizer / លាមកមនុស្សត្រូវបានប្រើប្រាស់ជាជី","Unwashed fruits or vegetables / បន្លែ ឬផ្លែឈើដែលមិនបានលាងសម្អាត","From person to person / ពីមនុស្សម្នាក់ទៅមនុស្សម្នាក់","Contact with soil mixed with human feces that contain ascariasis eggs or infected water / ការប៉ះពាល់ដីដែលមានលាយឡំលាមកមនុស្សដែលមានពងព្រូន ឬទឹកដែលមានមេរោគ","A+B+C+D / ចម្លើយ A, B, C និង D"],a:"A+B+C+D / ចម្លើយ A, B, C និង D"},
+        {n:8,t:'m',q:"Risk factors of ascariasis include: / កត្តាហានិភ័យនៃជំងឺព្រូនចង្កឹះរួមមាន៖",o:["Use of human feces for fertilizer / ការប្រើប្រាស់លាមកមនុស្សធ្វើជាជី","Living in or visiting a warm climate / ការរស់នៅ ឬការទៅកម្សាន្តនៅតំបន់អាកាសធាតុក្តៅ","Lack of sanitation infrastructure / ការខ្វះខាតប្រព័ន្ធហេដ្ឋារចនាសម្ព័ន្ធអនាម័យ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B+C / ចម្លើយ A, B និង C"},
+        {n:9,t:'m',q:"Mode of transmission of ascariasis by: / វិធីសាស្ត្រចម្លងរោគនៃជំងឺព្រូនចង្កឹះតាមរយៈ៖",o:["Intermediate host ( Animal) / ម្ចាស់ផ្ទះកណ្តាល (សត្វ)","Definitive host ( Human and Pig) / ម្ចាស់ផ្ទះចុងក្រោយ (មនុស្ស និងជ្រូក)","Ingestion of water or food contaminated with A. lumbricoides eggs. / ការបរិភោគទឹក ឬអាហារដែលមានប្រឡាក់ជាមួយពងព្រូន A. lumbricoides","A+B / ចម្លើយ A និង B","B+C / ចម្លើយ B និង C"],a:"B+C / ចម្លើយ B និង C"},
+        {n:10,t:'m',q:"Incubation period of ascariasis include: / រយៈពេលសម្ងំនៃជំងឺព្រូនចង្កឹះរួមមាន៖",o:["Average: 2 days / ជាមធ្យម ២ ថ្ងៃ","Average: 2 weeks / ជាមធ្យម ២ សប្តាហ៍","Average: 2 months / ជាមធ្យម ២ ខែ","Average: 2 years / ជាមធ្យម ២ ឆ្នាំ","Others / ផ្សេងៗ"],a:"Average: 2 months / ជាមធ្យម ២ ខែ"},
+        {n:11,t:'m',q:"Symptoms of ascariasis include: / រោគសញ្ញានៃជំងឺព្រូនចង្កឹះរួមមាន៖",o:["Fever / គ្រុនក្តៅ","Breathing difficulty / ពិបាកដកដង្ហើម","Urticaria / កន្ទាលត្រអាក","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B+C / ចម្លើយ A, B និង C"},
+        {n:12,t:'m',q:"Symptoms of ascariasis with adult parasite in the intestine include: / រោគសញ្ញានៃជំងឺព្រូនចង្កឹះដែលមានព្រូនពេញវ័យក្នុងពោះវៀនរួមមាន៖",o:["Heavy worms load can’t affect retard physical and mental development / វត្តមានព្រូនក្នុងចំនួនច្រើនមិនអាចបង្កឱ្យមានការយឺតយ៉ាវនៃការលូតលាស់រាងកាយ និងបញ្ញាស្មារតីបានឡើយ","Abdominal discomfort ( Nausea) / ការមិនស្រណុកក្នុងពោះ (ចង់ក្អួត)","Asymptomatic (85%) / គ្មានរោគសញ្ញា (៨៥%)","A+B / ចម្លើយ A និង B","B+C / ចម្លើយ B និង C"],a:"B+C / ចម្លើយ B និង C"},
+        {n:13,t:'m',q:"Symptoms of ascariasis with worm migration include: / រោគសញ្ញានៃជំងឺព្រូនចង្កឹះនៅពេលព្រូនផ្លាស់ទីរួមមាន៖",o:["Peritonitis ,Appendicitis / រលាកស្រោមពោះ, រលាកខ្នែងពោះវៀន","Severe inflammatory reaction / ប្រតិកម្មរលាកធ្ងន់ធ្ងរ","Dermatological and allergic reactions can’t occur. / ប្រតិកម្មស្បែក និងអាឡែហ្ស៊ីមិនអាចកើតឡើងបានឡើយ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B / ចម្លើយ A និង B"},
+        {n:14,t:'m',q:"Laboratory diagnosis of ascariasis by: / ការធ្វើរោគវិនិច្ឆ័យមន្ទីរពិសោធន៍នៃជំងឺព្រូនចង្កឹះតាមរយៈ៖",o:["Stool microscopy / ការពិនិត្យលាមកតាមមីក្រូទស្សន៍","Microscopic identification / ការសម្គាល់តាមរយៈមីក្រូទស្សន៍","Eosinophilia / ការកើនឡើងកោសិកាឈាមស Eosinophil","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B+C / ចម្លើយ A, B និង C"},
+        {n:15,t:'m',q:"Differential diagnosis of ascariasis include: / ការធ្វើរោគវិនិច្ឆ័យបែងចែក (ជំងឺដែលមានរោគសញ្ញាស្រដៀងគ្នា) នៃជំងឺព្រូនចង្កឹះរួមមាន៖",o:["Salmonella infection / ការឆ្លងមេរោគសាល់ម៉ូណឺឡា","Appendicitis / រលាកខ្នែងពោះវៀន","Acute Cholangitis / រលាកផ្លូវទឹកប្រមាត់ស្រួចស្រាវ","Small-Bowel Obstruction / ការស្ទះពោះវៀនតូច","A+B+C+D / ចម្លើយ A, B, C និង D"],a:"A+B+C+D / ចម្លើយ A, B, C និង D"},
+        {n:16,t:'m',q:"Treatment of ascariasis include: / ការព្យាបាលជំងឺព្រូនចង្កឹះរួមមាន៖",o:["Pyrantel pamoate / ថ្នាំ Pyrantel pamoate","Ampicilline / ថ្នាំ Ampicilline","Rifampicine / ថ្នាំ Rifampicine","Cephalosporine / ថ្នាំ Cephalosporine","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"Pyrantel pamoate / ថ្នាំ Pyrantel pamoate"},
+        {n:17,t:'m',q:"Complications of ascariasis include: / ផលវិបាកនៃជំងឺព្រូនចង្កឹះរួមមាន៖",o:["Pancreatitis / រលាកលំពែង","Digestive perforation / ការធ្លាយផ្លូវរំលាយអាហារ","liver abscess / បូសថ្លើម","Lung cancer / មហារីកសួត","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"Pancreatitis / រលាកលំពែង"},
+        {n:18,t:'m',q:"Prevention of ascariasis include: / ការបង្ការជំងឺព្រូនចង្កឹះរួមមាន៖",o:["Wash hands with soap and water before handling food / លាងដៃជាមួយសាប៊ូ និងទឹក មុនពេលប៉ះពាល់អាហារ","Good hygiene / អនាម័យល្អ","Dispose of diapers properly. / ការបោះចោលខោទឹកនោមឱ្យបានត្រឹមត្រូវ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B+C / ចម្លើយ A, B និង C"},
+        {n:19,t:'m',q:"Ancylostomiasis (ជំងឺព្រូនឆក់): Geographic distribution of ancylostomiasis include: / ការបែងចែកតាមភូមិសាស្ត្រនៃជំងឺព្រូនឆក់រួមមាន៖",o:["Worldwide / ទូទាំងពិភពលោក","Mostly in areas with moist / ភាគច្រើននៅតំបន់ដែលមានសំណើម","Temperate climate / អាកាសធាតុក្តៅឧណ្ហៗ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B / ចម្លើយ A និង B"},
+        {n:20,t:'m',q:"In the world people ancylostomiasis infected are estimated that: / នៅក្នុងពិភពលោក ចំនួនមនុស្សដែលឆ្លងជំងឺព្រូនឆក់ត្រូវបានគេប៉ាន់ប្រមាណថា៖",o:["Less than 1300 million people / តិចជាង ១៣០០ លាននាក់","More than 1300 million people / លើសពី ១៣០០ លាននាក់","Less than 130 million people / តិចជាង ១៣០ លាននាក់","More than 130 million people / លើសពី ១៣០ លាននាក់","Others / ផ្សេងៗ"],a:"More than 1300 million people / លើសពី ១៣០០ លាននាក់"},
+        {n:21,t:'m',q:"Morphology adult worms of ankylostoma hookworms include: / រូបរាងសណ្ឋានព្រូនឆក់ពេញវ័យរួមមាន៖",o:["Female worms measure about 10 to 13 mm x 0.6 mm / ព្រូនញីមានទំហំប្រហែល ១០ ទៅ ១៣ មីលីម៉ែត្រ x ០.៦ មីលីម៉ែត្រ","Males Worms measure about 8 to 10 mm x 0.5 mm / ព្រូនឈ្មោលមានទំហំប្រហែល ៨ ទៅ ១០ មីលីម៉ែត្រ x ០.៥ មីលីម៉ែត្រ","The worms attach to the intestinal of the jejunum and duodenum by their mouth parts. / ព្រូនតោងជាប់នឹងភ្នាសពោះវៀនផ្នែក Jejunum និង Duodenum តាមរយៈផ្នែកមាត់របស់វា","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B+C / ចម្លើយ A, B និង C"},
+        {n:22,t:'m',q:"Morphology eggs of ankylostoma hookworms include: / រូបរាងសណ្ឋានពងព្រូនឆក់រួមមាន៖",o:["Measure about 6 µm x 4 µm / ទំហំប្រហែល ៦ មីក្រូម៉ែត្រ x ៤ មីក្រូម៉ែត្រ","Are oval and colorless / មានរាងពងក្រពើ និងគ្មានពណ៌","Are spherical and discolors / មានរាងមូល និងមានពណ៌មិនច្បាស់","Measure about 60 µm x 40 µm / ទំហំប្រហែល ៦០ មីក្រូម៉ែត្រ x ៤០ មីក្រូម៉ែត្រ","B+D / ចម្លើយ B និង D"],a:"B+D / ចម្លើយ B និង D"},
+        {n:23,t:'m',q:"Host definitive of ankylostoma hookworms include: / ម្ចាស់ផ្ទះចុងក្រោយនៃព្រូនឆក់រួមមាន៖",o:["Human / មនុស្ស","Animal / សត្វ","Bird / បក្សី","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"Human / មនុស្ស"},
+        {n:24,t:'m',q:"Life cycle of ancylostomiasis include: / វដ្តជីវិតនៃជំងឺព្រូនឆក់រួមមាន៖",o:["Eggs are passed in the stool, and under favorable conditions / ពងត្រូវបានបញ្ចេញតាមលាមក និងស្ថិតក្រោមលក្ខខណ្ឌអំណោយផល","Adult worms live in the lumen of the small intestine, / ព្រូនពេញវ័យរស់នៅក្នុងប្រហោងពោះវៀនតូច","These larvae take seven to ten days to become infective (filariform larvae) / កូនព្រូនទាំងនេះប្រើពេលពី ៧ ទៅ ១០ ថ្ងៃ ដើម្បីក្លាយជាដំណាក់កាលចម្លង (filariform)","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B+C / ចម្លើយ A, B និង C"},
+        {n:25,t:'m',q:"Causes of ancylostomiasis include: / មូលហេតុនៃជំងឺព្រូនឆក់រួមមាន៖",o:["Persons walking barefoot over contaminated soil. / មនុស្សដែលដើរជើងទទេលើដីដែលមានមេរោគ","Good sanitation / អនាម័យល្អ","Human feces are not used for fertilizer / លាមកមនុស្សមិនត្រូវបានប្រើជាជី","Persons walking boot over non contaminated soil / មនុស្សដើរពាក់ស្បែកជើងវែងលើដីដែលគ្មានមេរោគ","Others / ផ្សេងៗ"],a:"Persons walking barefoot over contaminated soil. / មនុស្សដែលដើរជើងទទេលើដីដែលមានមេរោគ"},
+        {n:26,t:'m',q:"Risk factors of ancylostomiasis include: / កត្តាហានិភ័យនៃជំងឺព្រូនឆក់រួមមាន៖",o:["Inadequate sanitation / អនាម័យមិនគ្រប់គ្រាន់","Optimal conditions for eggs / លក្ខខណ្ឌល្អបំផុតសម្រាប់ពងព្រូន","Low socioeconomic status and low education / ស្ថានភាពសេដ្ឋកិច្ចសង្គមទាប និងការអប់រំទាប","Poor waste management systems / ប្រព័ន្ធគ្រប់គ្រងកាកសំណល់ខ្សោយ","A+B+C+D / ចម្លើយ A, B, C និង D"],a:"A+B+C+D / ចម្លើយ A, B, C និង D"},
+        {n:27,t:'m',q:"Transmission of ancylostomiasis include: / ការចម្លងរោគនៃជំងឺព្រូនឆក់រួមមាន៖",o:["From person to person / ពីមនុស្សម្នាក់ទៅមនុស្សម្នាក់","Through penetration of the skin whereas / តាមរយៈការទម្លុះស្បែក","Percutaneously / តាមរយៈស្បែក","A+B / ចម្លើយ A និង B","B+C / ចម្លើយ B និង C"],a:"B+C / ចម្លើយ B និង C"},
+        {n:28,t:'m',q:"Incubation period of ancylostomiasis include: / រយៈពេលសម្ងំនៃជំងឺព្រូនឆក់រួមមាន៖",o:["Between a few weeks to many months / ចន្លោះពីពីរបីសប្តាហ៍ទៅច្រើនខែ","Between a few days to many weeks / ចន្លោះពីពីរបីថ្ងៃទៅច្រើនសប្តាហ៍","Dependent on the number of hookworm parasites with which an individual is infected / អាស្រ័យលើចំនួនប៉ារ៉ាស៊ីតព្រូនឆក់ដែលបុគ្គលម្នាក់បានឆ្លង","A+B / ចម្លើយ A និង B","A+C / ចម្លើយ A និង C"],a:"A+C / ចម្លើយ A និង C"},
+        {n:29,t:'m',q:"Symptoms of ancylostomiasis include: / រោគសញ្ញានៃជំងឺព្រូនឆក់រួមមាន៖",o:["Intestinal bleeding / ការហូរឈាមក្នុងពោះវៀន","Itching / ការរមាស់","Malnutrition / កង្វះអាហារូបត្ថម្ភ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B+C / ចម្លើយ A, B និង C"},
+        {n:30,t:'m',q:"Diagnosis of ancylostomiasis include: / ការធ្វើរោគវិនិច្ឆ័យនៃជំងឺព្រូនឆក់រួមមាន៖",o:["Biopsie of lung / ការច្រឹបសាច់សួត","Blood culture / ការបណ្តុះឈាម","Stool culture / ការបណ្តុះលាមក","Microscopic examination of stool. / ការពិនិត្យលាមកតាមមីក្រូទស្សន៍","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"Microscopic examination of stool. / ការពិនិត្យលាមកតាមមីក្រូទស្សន៍"},
+        {n:31,t:'m',q:"Differential diagnosis of ancylostomiasis include: / ការធ្វើរោគវិនិច្ឆ័យបែងចែកនៃជំងឺព្រូនឆក់រួមមាន៖",o:["Amibiasis / ជំងឺអាមីប","Giardiasis / ជំងឺហ្ស៊ីអាឌីយ៉ាស៊ីស","Strongyloidiasis / ជំងឺស្ត្រង់ស៊ីឡូអ៊ីតឌីយ៉ាស៊ីស","A+B / ចម្លើយ A និង B","B+C / ចម្លើយ B និង C"],a:"B+C / ចម្លើយ B និង C"},
+        {n:32,t:'m',q:"Treatment of ancylostomiasis include: / ការព្យាបាលជំងឺព្រូនឆក់រួមមាន៖",o:["Pyrantel pamoate / ថ្នាំ Pyrantel pamoate","Albendazole / ថ្នាំ Albendazole","Mebendazole / ថ្នាំ Mebendazole","Levamisole / ថ្នាំ Levamisole","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:33,t:'m',q:"Complications of ancylostomiasis include: / ផលវិបាកនៃជំងឺព្រូនឆក់រួមមាន៖",o:["Intestines, metabolism syndromes / ពោះវៀន, រោគសញ្ញានៃការបំប្លែងសារធាតុ","Rare complications / ផលវិបាកកម្រ","Cardiovascular system and respiratory tract. / ប្រព័ន្ធបេះដូងសរសៃឈាម និងផ្លូវដង្ហើម","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B+C / ចម្លើយ A, B និង C"}
+        ];
+
+        let quizDataPart2 = [
+        {n:34,t:'m',q:"Prognosis of ancylostomiasis include: / ការព្យាករណ៍រោគនៃជំងឺព្រូនឆក់រួមមាន៖",o:["With lack of treatment, the prognosis is excellent. / បើគ្មានការព្យាបាល ការព្យាករណ៍រោគគឺល្អបំផុត","Severe anemia retards childhood development and intellectual performance. / ភាពស្លេកស្លាំងធ្ងន់ធ្ងរធ្វើឱ្យរាំងស្ទះដល់ការលូតលាស់របស់កុមារ និងសមត្ថភាពបញ្ញា","No need to treat / មិនចាំបាច់ព្យាបាល","All patients are dark / អ្នកជំងឺទាំងអស់មានស្បែកខ្មៅ","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"Severe anemia retards childhood development and intellectual performance. / ភាពស្លេកស្លាំងធ្ងន់ធ្ងរធ្វើឱ្យរាំងស្ទះដល់ការលូតលាស់របស់កុមារ និងសមត្ថភាពបញ្ញា"},
+        {n:35,t:'m',q:"Prevention of ancylostomiasis include: / ការបង្ការជំងឺព្រូនឆក់រួមមាន៖",o:["Washing hands after handling or eating food / លាងដៃបន្ទាប់ពីកាន់ ឬញ៉ាំអាហារ","Wearing covered footwear in areas where the disease is endemic. / ការពាក់ស្បែកជើងជិតៗនៅក្នុងតំបន់ដែលមានជំងឺរាតត្បាត","Washing hands after going to the toilet / លាងដៃបន្ទាប់ពីទៅបង្គន់","A+B / ចម្លើយ A និង B","B+C / ចម្លើយ B និង C"],a:"B+C / ចម្លើយ B និង C"},
+        {n:36,t:'m',q:"Strongyloidiasis (ជំងឺស្ត្រង់ស៊ីឡូអ៊ីតឌីយ៉ាស៊ីស): Strongyloidiasis is a human parasitic disease caused by the: / ជំងឺស្ត្រង់ស៊ីឡូអ៊ីតឌីយ៉ាស៊ីស គឺជាជំងឺប៉ារ៉ាស៊ីតលើមនុស្សដែលបង្កឡើងដោយ៖",o:["Nematode (roundworm) / ព្រូនមូល","Cestode / ព្រូនសំប៉ែតតេនញ៉ា","Arthropode / សត្វមានជើងកង់","Protozoaire / ប្រូតូសូអា","Others / ផ្សេងៗ"],a:"Nematode (roundworm) / ព្រូនមូល"},
+        {n:37,t:'m',q:"Geographic distribution of Strongyloidiasis: / ការបែងចែកតាមភូមិសាស្ត្រនៃជំងឺស្ត្រង់ស៊ីឡូអ៊ីតឌីយ៉ាស៊ីស៖",o:["Tropical regions of Africa, Asia and South America / តំបន់ត្រូពិកនៃអាហ្វ្រិក អាស៊ី និងអាមេរិកខាងត្បូង","Occidental regions of Africa, Asia and South America / តំបន់អុកស៊ីដង់នៃអាហ្វ្រិក អាស៊ី និងអាមេរិកខាងត្បូង","Developed country / ប្រទេសអភិវឌ្ឍន៍","In the world / ក្នុងពិភពលោក","In Africa only / ក្នុងអាហ្វ្រិកតែមួយគត់"],a:"Tropical regions of Africa, Asia and South America / តំបន់ត្រូពិកនៃអាហ្វ្រិក អាស៊ី និងអាមេរិកខាងត្បូង"},
+        {n:38,t:'m',q:"Morphology the trophozoite of Strongyloidiasis include: / រូបរាងសណ្ឋានទម្រង់លូតលាស់ (Trophozoite) នៃព្រូនស្ត្រង់ស៊ីឡូអ៊ីតរួមមាន៖",o:["Biggest parasites to infect humans / ប៉ារ៉ាស៊ីតធំបំផុតដែលចម្លងដល់មនុស្ស","Rhabditiform larvae are shorter and slower / កូនព្រូនទម្រង់ Rhabditiform មានរាងខ្លី និងយឺតជាង","Buccal cavity is multiple / បែហោងមាត់មានច្រើន","Males are thought to be parasitic / ព្រូនឈ្មោលត្រូវបានគេគិតថាជាប៉ារ៉ាស៊ីត","Others / ផ្សេងៗ"],a:"Rhabditiform larvae are shorter and slower / កូនព្រូនទម្រង់ Rhabditiform មានរាងខ្លី និងយឺតជាង"},
+        {n:39,t:'m',q:"Morphology the Eggs of Strongyloidiasis include: / រូបរាងសណ្ឋានពងព្រូនស្ត្រង់ស៊ីឡូអ៊ីតរួមមាន៖",o:["The egg measures 60-80μm × 40-60μm / ពងមានទំហំ ៦០-៨០ មីក្រូម៉ែត្រ x ៤០-៦០ មីក្រូម៉ែត្រ","They are thick-shelled and spherical / មានសំបកក្រាស់ និងមានរាងមូល","They contain larva ready to hatch / មានផ្ទុកកូនព្រូនដែលត្រៀមនឹងញាស់","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"They contain larva ready to hatch / មានផ្ទុកកូនព្រូនដែលត្រៀមនឹងញាស់"},
+        {n:40,t:'m',q:"Host of Strongyloidiasis include: / ម្ចាស់ផ្ទះនៃជំងឺស្ត្រង់ស៊ីឡូអ៊ីតឌីយ៉ាស៊ីសរួមមាន៖",o:["Humans / មនុស្ស","Dogs / ឆ្កែ","Cats / ឆ្មា","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B+C / ចម្លើយ A, B និង C"},
+        {n:41,t:'m',q:"Invasive stage of Strongyloidiasis includes: / ដំណាក់កាលរាតត្បាតនៃជំងឺស្ត្រង់ស៊ីឡូអ៊ីតឌីយ៉ាស៊ីសរួមមាន៖",o:["Tissue destruction / ការបំផ្លាញជាលិកា","Skin penetration / ការទម្លុះស្បែក","During cycle / អំឡុងពេលវដ្តជីវិត","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"Skin penetration / ការទម្លុះស្បែក"},
+        {n:42,t:'m',q:"Risk factors of Strongyloidiasis include : / កត្តាហានិភ័យនៃជំងឺស្ត្រង់ស៊ីឡូអ៊ីតឌីយ៉ាស៊ីសរួមមាន៖",o:["Live in or travel to city areas / ការរស់នៅ ឬធ្វើដំណើរទៅតំបន់ទីក្រុង","Immuno competent / មានប្រព័ន្ធភាពស៊ាំធម្មតា","Travel to or live in South America, Africa, or other tropical regions / ការធ្វើដំណើរទៅ ឬរស់នៅក្នុងអាមេរិកខាងត្បូង អាហ្វ្រិក ឬតំបន់ត្រូពិកផ្សេងទៀត","Practice good personal hygiene / ការអនុវត្តអនាម័យខ្លួនប្រាណបានល្អ","Others / ផ្សេងៗ"],a:"Travel to or live in South America, Africa, or other tropical regions / ការធ្វើដំណើរទៅ ឬរស់នៅក្នុងអាមេរិកខាងត្បូង អាហ្វ្រិក ឬតំបន់ត្រូពិកផ្សេងទៀត"},
+        {n:43,t:'m',q:"Transmission of Strongyloidiasis include: / ការចម្លងរោគនៃជំងឺស្ត្រង់ស៊ីឡូអ៊ីតឌីយ៉ាស៊ីសរួមមាន៖",o:["Sexual contact / ការប៉ះពាល់ផ្លូវភេទ","Auto-infection. / ការចម្លងដោយខ្លួនឯង (ស្វ័យចម្លង)","Feces / លាមក","Skin contact / ការប៉ះពាល់ស្បែក","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:44,t:'m',q:"Incubation period of Strongyloidiasis include: / រយៈពេលសម្ងំនៃជំងឺស្ត្រង់ស៊ីឡូអ៊ីតឌីយ៉ាស៊ីសរួមមាន៖",o:["4 - 10days / ៤ - ១០ ថ្ងៃ","10 - 20days / ១០ - ២០ ថ្ងៃ","1 – 5 weeks / ១ - ៥ សប្តាហ៍","14 - 30days / ១៤ - ៣០ ថ្ងៃ","30 - 60days / ៣០ - ៦០ ថ្ងៃ"],a:"14 - 30days / ១៤ - ៣០ ថ្ងៃ"},
+        {n:45,t:'m',q:"Symptoms of Strongyloidiasis include: / រោគសញ្ញានៃជំងឺស្ត្រង់ស៊ីឡូអ៊ីតឌីយ៉ាស៊ីសរួមមាន៖",o:["Lower abdominal pain / ឈឺពោះផ្នែកខាងក្រោម","Headache / ឈឺក្បាល","Diarrhea or alternating diarrhea and constipation / ការរាក ឬការរាកឆ្លាស់គ្នាជាមួយនឹងការទល់លាមក","Fever / គ្រុនក្តៅ","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"Diarrhea or alternating diarrhea and constipation / ការរាក ឬការរាកឆ្លាស់គ្នាជាមួយនឹងការទល់លាមក"},
+        {n:46,t:'m',q:"Diagnosis of Strongyloidiasis base on microscopic examination of: / ការធ្វើរោគវិនិច្ឆ័យនៃជំងឺស្ត្រង់ស៊ីឡូអ៊ីតឌីយ៉ាស៊ីសផ្អែកលើការពិនិត្យតាមមីក្រូទស្សន៍នៃ៖",o:["Cerebrospinal fluid / ទឹកឆ្អឹងខ្នង","Sputum / ស្លេស្ម","Stool / លាមក","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B+C / ចម្លើយ A, B និង C"},
+        {n:47,t:'m',q:"Find 1 of all is not differential diagnosis of Strongyloidiasis include: / ក្នុងចំណោមទាំងអស់នេះ ចូររក ១ ដែលមិនមែនជាការធ្វើរោគវិនិច្ឆ័យបែងចែកនៃជំងឺស្ត្រង់ស៊ីឡូអ៊ីតឌីយ៉ាស៊ីស៖",o:["Cholera / ជំងឺអាសន្នរោគ","Acute Respiratory Distress Syndrome / រោគសញ្ញាវិបត្តិផ្លូវដង្ហើមស្រួចស្រាវ","Septicemia / ការឆ្លងមេរោគក្នុងឈាម","Chronic Obstructive Pulmonary Disease / ជំងឺសួតស្ទះរ៉ាំរ៉ៃ","Inflammatory Bowel Disease / ជំងឺរលាកពោះវៀន"],a:"Septicemia / ការឆ្លងមេរោគក្នុងឈាម"},
+        {n:48,t:'m',q:"Treatment of Strongyloidiasis include / ការព្យាបាលជំងឺស្ត្រង់ស៊ីឡូអ៊ីតឌីយ៉ាស៊ីសរួមមាន៖",o:["Thiabendazole / ថ្នាំ Thiabendazole","Niclosamide / ថ្នាំ Niclosamide","Ivermectin / ថ្នាំ Ivermectin","A+B / ចម្លើយ A និង B","A+C / ចម្លើយ A និង C"],a:"A+C / ចម្លើយ A និង C"},
+        {n:49,t:'m',q:"Find 1 of all is not complications and sequelae of Strongyloidiasis include: / ក្នុងចំណោមទាំងអស់នេះ ចូររក ១ ដែលមិនមែនជាផលវិបាកនៃជំងឺស្ត្រង់ស៊ីឡូអ៊ីតឌីយ៉ាស៊ីស៖",o:["Malabsorption syndrome / រោគសញ្ញានៃការស្រូបយកអាហារមិនល្អ","Visceral larva migrans / កូនព្រូនផ្លាស់ទីក្នុងសរីរាង្គ","Pneumonia / រលាកសួត","Bronchospasm / ការកន្ត្រាក់ទងសួត","Gastrointestinal bleeding / ការហូរឈាមក្នុងផ្លូវរំលាយអាហារ"],a:"Pneumonia / រលាកសួត"},
+        {n:50,t:'m',q:"Prevention of Strongyloidiasis includes: / ការបង្ការជំងឺស្ត្រង់ស៊ីឡូអ៊ីតឌីយ៉ាស៊ីសរួមមាន៖",o:["Use of footwear in endemic areas / ការប្រើប្រាស់ស្បែកជើងនៅក្នុងតំបន់ដែលមានជំងឺរាតត្បាត","Treat all not infected dogs, cats, and monkeys that are in contact with people. / ព្យាបាលរាល់សត្វឆ្កែ ឆ្មា និងស្វាដែលមិនឆ្លងមេរោគ ហើយដែលប៉ះពាល់ជាមួយមនុស្ស","Washing hand after eating / ការលាងដៃបន្ទាប់ពីញ៉ាំអាហារ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"Use of footwear in endemic areas / ការប្រើប្រាស់ស្បែកជើងនៅក្នុងតំបន់ដែលមានជំងឺរាតត្បាត"},
+        {n:51,t:'m',q:"Trichocephaliasis (ជំងឺព្រូនខ្សែតី): Trichocephaliasis is a parasitic disease caused by infection of the: / ជំងឺព្រូនខ្សែតី គឺជាជំងឺប៉ារ៉ាស៊ីតដែលបង្កឡើងដោយការឆ្លងនៃ៖",o:["Trichinella / ព្រូនទ្រីស៊ីណេឡា","Trichuris trichiura / ព្រូនខ្សែតី T. trichiura","Schistosoma / ព្រូនឈាម","Giardia lamblia / មេរោគហ្ស៊ីអាឌីយ៉ា","Clonorchis sinensis / ព្រូនថ្លើមតូច"],a:"Trichuris trichiura / ព្រូនខ្សែតី T. trichiura"},
+        {n:52,t:'m',q:"Morphology of adults male and female Trichocephaliasis include: / រូបរាងសណ្ឋានព្រូនខ្សែតីពេញវ័យឈ្មោល និងញីរួមមាន៖",o:["Females: 3 to 5 mm long / ញី៖ ប្រវែង ៣ ទៅ ៥ មីលីម៉ែត្រ","Females: 30 to 50 mm long / ញី៖ ប្រវែង ៣០ ទៅ ៥០ មីលីម៉ែត្រ","Males: 30 to 45 mm long / ឈ្មោល៖ ប្រវែង ៣០ ទៅ ៤៥ មីលីម៉ែត្រ","A+C / ចម្លើយ A និង C","B+C / ចម្លើយ B និង C"],a:"B+C / ចម្លើយ B និង C"},
+        {n:53,t:'m',q:"Causes of Trichocephaliasis include: / មូលហេតុនៃជំងឺព្រូនខ្សែតីរួមមាន៖",o:["Ingestion of soil containing the eggs of the roundworm. / ការលេបចូលដីដែលមានផ្ទុកពងព្រូនមូល","Ingestion of vegetables may also contain larvae of T. trichiura / ការលេបចូលបន្លែដែលអាចមានផ្ទុកកូនព្រូន T. trichiura","Ingestion of water containing the larvae of the roundworm. / ការផឹកទឹកដែលមានផ្ទុកកូនព្រូនមូល","Direct contact / ការប៉ះពាល់ដោយផ្ទាល់","Others / ផ្សេងៗ"],a:"Ingestion of soil containing the eggs of the roundworm. / ការលេបចូលដីដែលមានផ្ទុកពងព្រូនមូល"},
+        {n:54,t:'m',q:"Symptoms of Trichocephaliasis include: / រោគសញ្ញានៃជំងឺព្រូនខ្សែតីរួមមាន៖",o:["Fever / គ្រុនក្តៅ","Headache / ឈឺក្បាល","Anemia / ភាពស្លេកស្លាំង","Vomiting / ក្អួត","Nausea / ចង់ក្អួត"],a:"Anemia / ភាពស្លេកស្លាំង"},
+        {n:55,t:'m',q:"Complications of Trichocephaliasis include: / ផលវិបាកនៃជំងឺព្រូនខ្សែតីរួមមាន៖",o:["Growth and developmental early in children. / ការលូតលាស់ និងការវិវត្តលឿនចំពោះកុមារ","Peritonitis / រលាកស្រោមពោះ","Appendicitis / រលាកខ្នែងពោះវៀន","Rectal prolapsed / ការលៀនក្រសាលគូថ","Others / ផ្សេងៗ"],a:"Rectal prolapsed / ការលៀនក្រសាលគូថ"},
+        {n:56,t:'m',q:"Prevention of Trichocephaliasis include: / ការបង្ការជំងឺព្រូនខ្សែតីរួមមាន៖",o:["Washing of food that may have been contaminated with egg-containing soil. / ការលាងសម្អាតអាហារដែលអាចប្រឡាក់ដីមានផ្ទុកពងព្រូន","Hand washing before food handling / ការលាងដៃមុនពេលកាន់ប៉ះអាហារ","Improved facilities for disposal of faeces / ការកែលម្អប្រព័ន្ធសម្រាប់បោះចោលលាមក","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:57,t:'m',q:"Trichinellosis (ជំងឺគ្រុនសាច់ជ្រូក): Trichinellosis is a disease caused by the parasite: / ជំងឺគ្រុនសាច់ជ្រូក គឺជាជំងឺដែលបង្កឡើងដោយប៉ារ៉ាស៊ីត៖",o:["Entamoeba Histolytica / អាមីប","Ankylostoma / ព្រូនឆក់","Clonorchis sinensis / ព្រូនថ្លើមតូច","Fasciolopsiasis / ព្រូនសំប៉ែតក្នុងពោះវៀន","Others / ផ្សេងៗ"],a:"Others / ផ្សេងៗ"},
+        {n:58,t:'m',q:"Morphology of Trichinella spiralis male and female include: / រូបរាងសណ្ឋានព្រូនគ្រុនសាច់ជ្រូកឈ្មោល និងញីរួមមាន៖",o:["Males of T. spiralis measure 4 to 6 mm long / ព្រូនឈ្មោលមានប្រវែង ៤ ទៅ ៦ មីលីម៉ែត្រ","The females of T. spiralis are about 3 time the size of the males / ព្រូនញីមានទំហំធំជាងព្រូនឈ្មោលប្រហែល ៣ ដង","Males of T. spiralis measure 1.4 to 1.6 mm long / ព្រូនឈ្មោលមានប្រវែង ១.៤ ទៅ ១.៦ មីលីម៉ែត្រ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"Males of T. spiralis measure 1.4 to 1.6 mm long / ព្រូនឈ្មោលមានប្រវែង ១.៤ ទៅ ១.៦ មីលីម៉ែត្រ"},
+        {n:59,t:'m',q:"Causes of Trichinellosis include: / មូលហេតុនៃជំងឺគ្រុនសាច់ជ្រូករួមមាន៖",o:["Eaten meat containing the trichinellosis cysts / ការបរិភោគសាច់ដែលមានផ្ទុកថង់សំបុកព្រូនគ្រុនសាច់ជ្រូក","Eaten meat containing the trichinellosis trophozoite / ការបរិភោគសាច់ដែលមានផ្ទុកទម្រង់លូតលាស់នៃព្រូន","Eat fruit and fresh vegetable / ញ៉ាំផ្លែឈើ និងបន្លែស្រស់","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"Eaten meat containing the trichinellosis cysts / ការបរិភោគសាច់ដែលមានផ្ទុកថង់សំបុកព្រូនគ្រុនសាច់ជ្រូក"},
+        {n:60,t:'m',q:"Transmission of Trichinellosis includes: / ការចម្លងរោគនៃជំងឺគ្រុនសាច់ជ្រូករួមមាន៖",o:["Direct contact / ការប៉ះផ្ទាល់","Consumption of raw or undercooked meat of uninfected animals / ការបរិភោគសាច់ឆៅនៃសត្វដែលគ្មានមេរោគ","Consumption of cooked meat of infected animals / ការបរិភោគសាច់ឆ្អិននៃសត្វដែលមានមេរោគ","Consumption of unsafe water. / ការប្រើប្រាស់ទឹកមិនមានសុវត្ថិភាព","Others / ផ្សេងៗ"],a:"Others / ផ្សេងៗ"},
+        {n:61,t:'m',q:"Incubation period of Trichinellosis include: / រយៈពេលសម្ងំនៃជំងឺគ្រុនសាច់ជ្រូករួមមាន៖",o:["1 - 2 days / ១ - ២ ថ្ងៃ","2 - 4 days / ២ - ៤ ថ្ងៃ","5 - 10 days / ៥ - ១០ ថ្ងៃ","6 - 12 days / ៦ - ១២ ថ្ងៃ","8 - 15 days / ៨ - ១៥ ថ្ងៃ"],a:"8 - 15 days / ៨ - ១៥ ថ្ងៃ"},
+        {n:62,t:'m',q:"Symptoms of Trichinellosis for first stage include: / រោគសញ្ញានៃជំងឺគ្រុនសាច់ជ្រូកសម្រាប់ដំណាក់កាលដំបូងរួមមាន៖",o:["Headache / ឈឺក្បាល","Eyes swelling / ហើមភ្នែក","Itchy skin or rash / រមាស់ស្បែក ឬចេញកន្ទួល","Abdominal pain / ឈឺពោះ","Chill / រងាជាក់"],a:"Abdominal pain / ឈឺពោះ"},
+        {n:63,t:'m',q:"Symptoms of Trichinellosis for Second stage include: / រោគសញ្ញានៃជំងឺគ្រុនសាច់ជ្រូកសម្រាប់ដំណាក់កាលទីពីររួមមាន៖",o:["Headache / ឈឺក្បាល","Eyes swelling / ហើមភ្នែក","Itchy skin or rash / រមាស់ស្បែក","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:64,t:'m',q:"Diagnosis of Trichinellosis includes: / ការធ្វើរោគវិនិច្ឆ័យនៃជំងឺគ្រុនសាច់ជ្រូករួមមាន៖",o:["Muscle biopsy / ការច្រឹបសាច់ដុំយកទៅពិនិត្យ","Blood test / ការពិនិត្យឈាម","Stool examination / ការពិនិត្យលាមក","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:65,t:'m',q:"Differential diagnosis of Trichinellosis includes: / ការធ្វើរោគវិនិច្ឆ័យបែងចែកនៃជំងឺគ្រុនសាច់ជ្រូករួមមាន៖",o:["Food Poisoning / ការពុលអាហារ","Myopathies / ជំងឺសាច់ដុំ","Visceral Larva Migrans / កូនព្រូនផ្លាស់ទីក្នុងសរីរាង្គ","Toxocariasis / ជំងឺព្រូនឆ្កែ-ឆ្មា","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:66,t:'m',q:"Complications of Trichinellosis includes: / ផលវិបាកនៃជំងឺគ្រុនសាច់ជ្រូករួមមាន៖",o:["Myocarditis / រលាកសាច់ដុំបេះដូង","Encephalitis / រលាកខួរក្បាល","Meningitis / រលាកស្រោមខួរ","Pneumonia / រលាកសួត","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"}
+        ];
+
+        let quizDataPart3 = [
+        {n:67,t:'m',q:"Prevention of Trichinellosis includes: / ការបង្ការជំងឺគ្រុនសាច់ជ្រូករួមមាន៖",o:["Improve food safety for consumers / ការកែលម្អសុវត្ថិភាពអាហារសម្រាប់អ្នកប្រើប្រាស់","Good heating / ការចម្អិនឱ្យបានក្តៅល្អ","Good freezing of raw meat. / ការបង្កកសាច់ឆៅឱ្យបានត្រឹមត្រូវ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B+C / ចម្លើយ A, B និង C"},
+        {n:68,t:'m',q:"Schistosomiasis (ជំងឺព្រូនឈាម): Schistosomiasis is a parasitic disease caused by: / ជំងឺព្រូនឈាម គឺជាជំងឺប៉ារ៉ាស៊ីតដែលបង្កឡើងដោយ៖",o:["Cestode / ព្រូនសំប៉ែតកង់","Trematode / ព្រូនសំប៉ែត","Protozoaire / ប្រូតូសូអា","Arthropode / សត្វមានជើងកង់","All of above / ទាំងអស់ខាងលើ"],a:"Trematode / ព្រូនសំប៉ែត"},
+        {n:69,t:'m',q:"Epidemiology of Schistosomiasis include: / រោគរាតត្បាតវិទ្យានៃជំងឺព្រូនឈាមរួមមាន៖",o:["Globally, 2,000 deaths are attributed to schistosomiasis annually / នៅទូទាំងសកលលោក មរណភាព ២០០០ នាក់ត្រូវបានកំណត់ថាបណ្តាលមកពីជំងឺព្រូនឈាមជារៀងរាល់ឆ្នាំ","Affects almost 24 million people worldwide / ប៉ះពាល់ដល់មនុស្សជិត ២៤ លាននាក់នៅទូទាំងពិភពលោក","The infection is prevalent in tropical and sub-tropical areas, / ការឆ្លងនេះមានការរីករាលដាលខ្លាំងនៅក្នុងតំបន់ត្រូពិក និងអនុត្រូពិក","In communities with potable water and adequate sanitation. / នៅក្នុងសហគមន៍ដែលមានទឹកស្អាត និងអនាម័យគ្រប់គ្រាន់","Others / ផ្សេងៗ"],a:"The infection is prevalent in tropical and sub-tropical areas, / ការឆ្លងនេះមានការរីករាលដាលខ្លាំងនៅក្នុងតំបន់ត្រូពិក និងអនុត្រូពិក"},
+        {n:70,t:'m',q:"Morphology of adult Schistosomiasis include: / រូបរាងសណ្ឋានព្រូនឈាមពេញវ័យរួមមាន៖",o:["Males don’t have many small nodules / ព្រូនឈ្មោលគ្មានពំនូកតូចៗច្រើនឡើយ","Adult males are 10 to 15 mm long / ព្រូនឈ្មោលពេញវ័យមានប្រវែង ១០ ទៅ ១៥ មីលីម៉ែត្រ","Adult males are 20 to 30 mm long / ព្រូនឈ្មោលពេញវ័យមានប្រវែង ២០ ទៅ ៣០ មីលីម៉ែត្រ","Females are shorter than male / ព្រូនញីខ្លីជាងព្រូនឈ្មោល","Both sexes have 3 suckers / ភេទទាំងពីរមានសរីរាង្គបឺត ៣"],a:"Adult males are 10 to 15 mm long / ព្រូនឈ្មោលពេញវ័យមានប្រវែង ១០ ទៅ ១៥ មីលីម៉ែត្រ"},
+        {n:71,t:'m',q:"Morphology of Eggs Schistosomiasis include: / រូបរាងសណ្ឋានពងព្រូនឈាមរួមមាន៖",o:["The shells of the eggs are dark / សំបកពងមានពណ៌ខ្មៅ","110-170 µm long by 40 to 70 mm wide / ប្រវែង ១១០-១៧០ មីក្រូម៉ែត្រ និងទទឹង ៤០ ទៅ ៧០ មីក្រូម៉ែត្រ","The shells of the eggs contain miracidia / សំបកពងមានផ្ទុកកូនព្រូន miracidia","A+B / ចម្លើយ A និង B","B+C / ចម្លើយ B និង C"],a:"B+C / ចម្លើយ B និង C"},
+        {n:72,t:'m',q:"Risk factors of Schistosomiasis include: / កត្តាហានិភ័យនៃជំងឺព្រូនឈាមរួមមាន៖",o:["Live in areas where schistosomiasis occurs. / ការរស់នៅក្នុងតំបន់ដែលមានជំងឺព្រូនឈាម","Travel to areas where no transmission of schistosomiasis. / ការធ្វើដំណើរទៅតំបន់ដែលគ្មានការចម្លងជំងឺព្រូនឈាម","Skin in contact with freshwater from canals / ស្បែកប៉ះពាល់ជាមួយទឹកសាបពីប្រឡាយ","A+C / ចម្លើយ A និង C","A+B+C / ចម្លើយ A, B និង C"],a:"A+C / ចម្លើយ A និង C"},
+        {n:73,t:'m',q:"Transmission of schistosomiasis parasites by: / ការចម្លងរោគនៃប៉ារ៉ាស៊ីតព្រូនឈាមតាមរយៈ៖",o:["The parasites can penetrate the skin of persons who are wading, swimming etc / ប៉ារ៉ាស៊ីតអាចទម្លុះស្បែកមនុស្សដែលលុយទឹក ហែលទឹក ។ល។","Drinking unsafe water / ការផឹកទឹកមិនស្អាត","Eating fresh fruit / ការញ៉ាំផ្លែឈើស្រស់","Direct contact with the patients / ការប៉ះពាល់ផ្ទាល់ជាមួយអ្នកជំងឺ","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"The parasites can penetrate the skin of persons who are wading, swimming etc / ប៉ារ៉ាស៊ីតអាចទម្លុះស្បែកមនុស្សដែលលុយទឹក ហែលទឹក ។ល។"},
+        {n:74,t:'m',q:"Incubation period of schistosomiasis include usually: / រយៈពេលសម្ងំនៃជំងឺព្រូនឈាមជាធម្មតារួមមាន៖",o:["4-10 days / ៤-១០ ថ្ងៃ","4-21 days / ៤-២១ ថ្ងៃ","14-24 days / ១៤-២៤ ថ្ងៃ","14-84 days / ១៤-៨៤ ថ្ងៃ","14-100 days / ១៤-១០០ ថ្ងៃ"],a:"14-84 days / ១៤-៨៤ ថ្ងៃ"},
+        {n:75,t:'m',q:"Early symptoms of schistosomiasis include: / រោគសញ្ញាដំបូងនៃជំងឺព្រូនឈាមរួមមាន៖",o:["General sense of feeling well / អារម្មណ៍សុខភាពល្អទូទៅ","Nausea, Vomiting / ចង់ក្អួត, ក្អួត","Abdominal pain / ឈឺពោះ","Headache / ឈឺក្បាល","A+B+C+D / ទាំងអស់ខាងលើ"],a:"Abdominal pain / ឈឺពោះ"},
+        {n:76,t:'m',q:"Find 1 of all is not late symptoms or chronic schistosomiasis: / ក្នុងចំណោមទាំងអស់នេះ ចូររក ១ ដែលមិនមែនជារោគសញ្ញាយឺត ឬរ៉ាំរ៉ៃនៃជំងឺព្រូនឈាម៖",o:["Blood in your urine / ឈាមក្នុងទឹកនោម","Cystitis / រលាកប្លោកនោម","Headaches / ឈឺក្បាល","Dizziness / វិលមុខ","Fever 38C / គ្រុនក្តៅ ៣៨ អង្សាសេ"],a:"Fever 38C / គ្រុនក្តៅ ៣៨ អង្សាសេ"},
+        {n:77,t:'m',q:"Diagnosis of schistosomiasis include: / ការធ្វើរោគវិនិច្ឆ័យនៃជំងឺព្រូនឈាមរួមមាន៖",o:["Blood test / ការពិនិត្យឈាម","Present eggs of schistosomia in stool or urine sample / វត្តមានពងព្រូនឈាមក្នុងលាមក ឬទឹកនោម","Symptoms of schistosomiasis / រោគសញ្ញានៃជំងឺព្រូនឈាម","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:78,t:'m',q:"Differential diagnosis of schistosomiasis includes: / ការធ្វើរោគវិនិច្ឆ័យបែងចែកនៃជំងឺព្រូនឈាមរួមមាន៖",o:["Peptic ulcer disease / ជំងឺដំបៅក្រពះ","Pancreatitis / រលាកលំពែង","Pneumonia / រលាកសួត","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B / ចម្លើយ A និង B"},
+        {n:79,t:'m',q:"Complications of schistosomiasis includes: / ផលវិបាកនៃជំងឺព្រូនឈាមរួមមាន៖",o:["Carcinoma of bladder / មហារីកប្លោកនោម","Chronic kidney disease / ជំងឺតម្រងនោមរ៉ាំរ៉ៃ","Gastrointestinal obstruction / ការស្ទះផ្លូវរំលាយអាហារ","Hydro nephrosis / ហើមតម្រងនោម","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:80,t:'m',q:"Prognosis of schistosomiasis includes: / ការព្យាករណ៍រោគនៃជំងឺព្រូនឈាមរួមមាន៖",o:["Early disease usually not improves with treatment / ជំងឺដំណាក់កាលដំបូងជាធម្មតាមិនធូរស្រាលដោយការព្យាបាលទេ","Acute schistosomiasis is associated with a mortality rate of up to 25% / ជំងឺព្រូនឈាមស្រួចស្រាវមានជាប់ពាក់ព័ន្ធនឹងអត្រាមរណៈរហូតដល់ ២៥%","Can lead to renal failure due to obstructive uropathy, pyelonephritis, / អាចនាំឱ្យខ្សោយតម្រងនោមដោយសារវិបត្តិផ្លូវទឹកនោម រលាកតម្រងនោម","B+C / ចម្លើយ B និង C","A+B+C / ចម្លើយ A, B និង C"],a:"B+C / ចម្លើយ B និង C"},
+        {n:81,t:'m',q:"Prevention of schistosomiasis includes: / ការបង្ការជំងឺព្រូនឈាមរួមមាន៖",o:["Boil or filter water before drinking / ដាំទឹកឱ្យពុះ ឬចម្រោះទឹកមុនពេលផឹក","Avoid paddling, swimming and washing in fresh water. / ជៀសវាងការលុយទឹក ហែលទឹក និងបោកគក់ក្នុងទឹកសាប","Take waterproof trousers and boots if you need to cross a stream or river. / ប្រើខោ និងស្បែកជើងវែងការពារទឹក ប្រសិនបើត្រូវការឆ្លងកាត់ស្ទឹង ឬទន្លេ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:82,t:'m',q:"Clonorchiasis senensis (ជំងឺព្រូនថ្លើមតូច): Geographic distribution of clonorchiasis senensis include: / ការបែងចែកតាមភូមិសាស្ត្រនៃជំងឺព្រូនថ្លើមតូចរួមមាន៖",o:["Vietnam / វៀតណាម","Japan / ជប៉ុន","Cambodia / កម្ពុជា","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B / ចម្លើយ A និង B"},
+        {n:83,t:'m',q:"Morphology of adult worm of clonorchiasis senensis include: / រូបរាងសណ្ឋានព្រូនថ្លើមតូចពេញវ័យរួមមាន៖",o:["Elongated worm / ព្រូនរាងទ្រវែង","Size 10-15 X3-5mm / ទំហំ ១០-១៥ x ៣-៥ មីលីម៉ែត្រ","4 suckers / សរីរាង្គបឺត ៤","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B / ចម្លើយ A និង B"},
+        {n:84,t:'m',q:"Morphology of eggs worm of clonorchiasis senensis include: / រូបរាងសណ្ឋានពងព្រូនថ្លើមតូចរួមមាន៖",o:["Cylindrical / រាងស៊ីឡាំង","Big / ធំ","Peculated at 2 ends / មានគម្របនៅសងខាង","Yellowish color. / មានពណ៌លឿងព្រឿងៗ","Big knob at opposite end / មានពំនូកធំនៅចុងម្ខាងទៀត"],a:"Yellowish color. / មានពណ៌លឿងព្រឿងៗ"},
+        {n:85,t:'m',q:"Definitive hosts of clonorchiasis senensis include: / ម្ចាស់ផ្ទះចុងក្រោយនៃព្រូនថ្លើមតូចរួមមាន៖",o:["Camels / អូដ្ឋ","Humans / មនុស្ស","Rats / កណ្តុរ","Cats / ឆ្មា","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:86,t:'m',q:"Intermediate hosts of clonorchiasis senensis include: / ម្ចាស់ផ្ទះកណ្តាលនៃព្រូនថ្លើមតូចរួមមាន៖",o:["Fish / ត្រី","Snails / ខ្យង","Rats / កណ្តុរ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B / ចម្លើយ A និង B"},
+        {n:87,t:'m',q:"Causes of clonorchiasis senensis include: / មូលហេតុនៃជំងឺព្រូនថ្លើមតូចរួមមាន៖",o:["Eating freshwater fish containing the fluke cyst / ការញ៉ាំត្រីទឹកសាបដែលមានផ្ទុកស៊ីស្តព្រូន","Eating freshwater fish containing the fluke larvae / ការញ៉ាំត្រីទឹកសាបដែលមានផ្ទុកកូនព្រូន","Eating vegetable and fruit non clean. / ការញ៉ាំបន្លែ និងផ្លែឈើមិនស្អាត","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B / ចម្លើយ A និង B"},
+        {n:88,t:'m',q:"Risk factors of clonorchiasis senensis include: / កត្តាហានិភ័យនៃជំងឺព្រូនថ្លើមតូចរួមមាន៖",o:["Living far freshwater water bodies / ការរស់នៅឆ្ងាយពីប្រភពទឹកសាប","People who eat freshwater fish that is good cooked / មនុស្សដែលញ៉ាំត្រីទឹកសាបដែលចម្អិនបានឆ្អិនល្អ","People who eat freshwater fish that is raw. / មនុស្សដែលញ៉ាំត្រីទឹកសាបឆៅ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"People who eat freshwater fish that is raw. / មនុស្សដែលញ៉ាំត្រីទឹកសាបឆៅ"},
+        {n:89,t:'m',q:"Route of transmission of clonorchiasis senensis include: / ផ្លូវចម្លងរោគនៃជំងឺព្រូនថ្លើមតូចរួមមាន៖",o:["Eating raw fresh water fish which are previously infected. / ការញ៉ាំត្រីទឹកសាបឆៅដែលមានមេរោគ","Eating inadequately cooked fresh shrimp which are previously infected. / ការញ៉ាំបង្កងស្រស់ដែលចម្អិនមិនឆ្អិនល្អដែលមានមេរោគ","Eating adequately cooked fresh shrimp which are previously infected. / ការញ៉ាំបង្កងស្រស់ដែលចម្អិនបានឆ្អិនល្អដែលមានមេរោគ","A+B / ចម្លើយ A និង B","A+C / ចម្លើយ A និង C"],a:"A+B / ចម្លើយ A និង B"},
+        {n:90,t:'m',q:"Incubation period of clonorchiasis senensis include: / រយៈពេលសម្ងំនៃជំងឺព្រូនថ្លើមតូចរួមមាន៖",o:["1-2 weeks / ១-២ សប្តាហ៍","1-2 months. / ១ - ២ ខែ","2-4 months / ២-៤ ខែ","1-2 days / ១-២ ថ្ងៃ","1-2 years / ១-២ ឆ្នាំ"],a:"1-2 months. / ១ - ២ ខែ"},
+        {n:91,t:'m',q:"Acute symptoms of clonorchiasis senensis include: / រោគសញ្ញាស្រួចស្រាវនៃជំងឺព្រូនថ្លើមតូចរួមមាន៖",o:["High fever / គ្រុនក្តៅខ្លាំង","Slight jaundice / លឿងភ្នែកបន្តិចបន្តួច","Hepathomegaly / ការរីកថ្លើម","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:92,t:'m',q:"Diagnosis of clonorchiasis senensis base on include: / ការធ្វើរោគវិនិច្ឆ័យនៃជំងឺព្រូនថ្លើមតូចផ្អែកលើ៖",o:["Gastro intestinal symptoms (Hepatomegaly, cholangoitis etc…) / រោគសញ្ញាផ្លូវអាហារ (រីកថ្លើម, រលាកផ្លូវទឹកប្រមាត់ ។ល។)","Discovery of characteristic eggs in feces / ការរកឃើញពងព្រូនលក្ខណៈពិសេសក្នុងលាមក","History of eating raw or inadequately cooked fresh water fish and shrimp / ប្រវត្តិញ៉ាំត្រី ឬបង្កងទឹកសាបឆៅ ឬមិនឆ្អិនល្អ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:93,t:'m',q:"Differential diagnosis of clonorchiasis senensis include: / ការធ្វើរោគវិនិច្ឆ័យបែងចែកនៃជំងឺព្រូនថ្លើមតូចរួមមាន៖",o:["Bacterial hepatitis / រលាកថ្លើមដោយបាក់តេរី","Amebiasis / ជំងឺអាមីប","Lung cancer / មហារីកសួត","Fasciolopsiasis. / ជំងឺព្រូនសំប៉ែតក្នុងពោះវៀន","Bronchitis / រលាកទងសួត"],a:"Fasciolopsiasis. / ជំងឺព្រូនសំប៉ែតក្នុងពោះវៀន"},
+        {n:94,t:'m',q:"Treatment of clonorchiasis senensis include: / ការព្យាបាលជំងឺព្រូនថ្លើមតូចរួមមាន៖",o:["Metronidazol / ថ្នាំ Metronidazol","Praziquantel. / ថ្នាំ Praziquantel","Tetracycline / ថ្នាំ Tetracycline","Levamisole / ថ្នាំ Levamisole","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"Praziquantel. / ថ្នាំ Praziquantel"},
+        {n:95,t:'m',q:"Complication of clonorchiasis senensis include: / ផលវិបាកនៃជំងឺព្រូនថ្លើមតូចរួមមាន៖",o:["Cholestatis cirrhosis / ក្រិនថ្លើមដោយសារស្ទះផ្លូវទឹកប្រមាត់","Pancreatitis / រលាកលំពែង","Lung abscess / បូសសួត","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B / ចម្លើយ A និង B"},
+        {n:96,t:'m',q:"Prognosis of clonorchiasis senensis include: / ការព្យាករណ៍រោគនៃជំងឺព្រូនថ្លើមតូចរួមមាន៖",o:["The Prognosis of clonorchiasis senensis is not good. / ការព្យាករណ៍រោគនៃជំងឺព្រូនថ្លើមតូចគឺមិនល្អទេ","Late diagnosis may prevent long-term complications of Clonorchiasis such as cholangio carcinoma. / ការវិនិច្ឆ័យយឺតយ៉ាវអាចបង្ការផលវិបាកយូរអង្វែង ដូចជាមហារីកផ្លូវទឹកប្រមាត់","A proper and timely diagnosis and treatment can lead to a good prognosis. / ការវិនិច្ឆ័យ និងការព្យាបាលបានត្រឹមត្រូវនិងទាន់ពេលវេលា អាចនាំឱ្យការព្យាករណ៍រោគល្អ","A+B / ចម្លើយ A និង B","B+C / ចម្លើយ B និង C"],a:"A proper and timely diagnosis and treatment can lead to a good prognosis. / ការវិនិច្ឆ័យ និងការព្យាបាលបានត្រឹមត្រូវនិងទាន់ពេលវេលា អាចនាំឱ្យការព្យាករណ៍រោគល្អ"},
+        {n:97,t:'m',q:"Prevention of clonorchiasis senensis include: / ការបង្ការជំងឺព្រូនថ្លើមតូចរួមមាន៖",o:["Sanitary disposal of the excreta. / ការបោះចោលលាមកតាមលក្ខណៈអនាម័យ","Vaccination / ការចាក់វ៉ាក់សាំង","Immunization / ការផ្តល់ភាពស៊ាំ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"Sanitary disposal of the excreta. / ការបោះចោលលាមកតាមលក្ខណៈអនាម័យ"},
+        {n:98,t:'m',q:"fasciola hepatica (ជំងឺព្រូនថ្លើមធំ): Causes of fasciola hepatica by Eating include: / មូលហេតុនៃជំងឺព្រូនថ្លើមធំតាមរយៈការញ៉ាំរួមមាន៖",o:["fluke-infested / ដែលប្រឡាក់មេរោគព្រូន","Fresh-water raw / ទឹកសាបឆៅ","Undercooked fish / ត្រីចម្អិនមិនឆ្អិន","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:99,t:'m',q:"Morphology of fasciola hepatica. Form of adult fluke includes: / រូបរាងសណ្ឋានព្រូនថ្លើមធំ។ ទម្រង់ព្រូនពេញវ័យរួមមាន៖",o:["Flat leaf like body. / រាងសំប៉ែតដូចស្លឹកឈើ","30-50mm long / ប្រវែង ៣០-៥០ មីលីម៉ែត្រ","6-10mm long / ប្រវែង ៦-១០ មីលីម៉ែត្រ","10-20mm large / ទទឹង ១០-២០ មីលីម៉ែត្រ","20-30mm large / ទទឹង ២០-៣០ មីលីម៉ែត្រ"],a:"Flat leaf like body. / រាងសំប៉ែតដូចស្លឹកឈើ"}
+        ];
+
+        let quizDataPart4 = [
+        {n:100,t:'m',q:"Morphology of fasciola hepatica. Form of eggs includes: / រូបរាងសណ្ឋានព្រូនថ្លើមធំ។ ទម្រង់ពងរួមមាន៖",o:["Peculated and unembryonated contains a big unsegmented ovum. / មានគម្រប និងមិនទាន់មានអំប្រ៊ីយ៉ុង ផ្ទុកដោយស៊ុតធំដែលមិនទាន់បែងចែក","Red color / ពណ៌ក្រហម","Spherical / រាងមូល","Eggs can further develop only in soil. / ពងអាចបន្តលូតលាស់បានតែក្នុងដីប៉ុណ្ណោះ","A+B+C+D / ទាំងអស់ខាងលើ"],a:"Peculated and unembryonated contains a big unsegmented ovum. / មានគម្រប និងមិនទាន់មានអំប្រ៊ីយ៉ុង ផ្ទុកដោយស៊ុតធំដែលមិនទាន់បែងចែក"},
+        {n:101,t:'m',q:"Definitive host of fasciola hepatica includes: / ម្ចាស់ផ្ទះចុងក្រោយនៃព្រូនថ្លើមធំរួមមាន៖",o:["Snail / ខ្យង","Sheep / ចៀម","Cattle / គោក្របី","A+B / ចម្លើយ A និង B","B+C / ចម្លើយ B និង C"],a:"B+C / ចម្លើយ B និង C"},
+        {n:102,t:'m',q:"Intermediate host of fasciola hepatica include: / ម្ចាស់ផ្ទះកណ្តាលនៃព្រូនថ្លើមធំរួមមាន៖",o:["Sheep / ចៀម","Snail / ខ្យង","Cattle / គោក្របី","Birth / កំណើត","Others / ផ្សេងៗ"],a:"Snail / ខ្យង"},
+        {n:103,t:'m',q:"The life cycle of fasciola hepatica start when: / វដ្តជីវិតនៃព្រូនថ្លើមធំចាប់ផ្ដើមនៅពេល៖",o:["A female lays eggs in the liver of an infected human. / ព្រូនញីបញ្ចេញពងក្នុងថ្លើមមនុស្សដែលបានឆ្លង","Immature eggs are discharged in the biliary ducts and taken out in the feces. / ពងដែលមិនទាន់លូតលាស់ត្រូវបានបញ្ចេញក្នុងផ្លូវទឹកប្រមាត់ និងចេញមកក្រៅតាមលាមក","If landed in water, the eggs become non embryonated and develop larvae called miracidia. / បើធ្លាក់ក្នុងទឹក ពងនឹងក្លាយជាមិនមានអំប្រ៊ីយ៉ុង និងវិវត្តជាកូនព្រូន miracidia","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B / ចម្លើយ A និង B"},
+        {n:104,t:'m',q:"Progress of infection to fasciola hepatica include: / ដំណើរការនៃការឆ្លងព្រូនថ្លើមធំរួមមាន៖",o:["Ex-cyst in duodenum / ចេញពីថង់សំបុកក្នុងឌុយអូដេណូម","Ingestion metacercariae / ការលេបចូល metacercariae","Enters peritoneal cavity / ចូលទៅក្នុងប្រហោងស្រោមពោះ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:105,t:'m',q:"Transmission of fasciola hepatica by: / ការចម្លងរោគនៃព្រូនថ្លើមធំតាមរយៈ៖",o:["Ingestion of metacercariae encysted on aquatic vegetation. / ការលេបចូល metacercariae ដែលនៅក្នុងថង់សំបុកលើរុក្ខជាតិទឹក","Contact of metacercariae encysted on aquatic vegetation. / ការប៉ះពាល់ metacercariae លើរុក្ខជាតិទឹក","Animal mature is used as primary fertilizer for cultivation of watercress. / លាមកសត្វត្រូវបានប្រើជាជីចម្បងសម្រាប់ដាំកញ្ឆែតទឹក","A+B / ចម្លើយ A និង B","A+C / ចម្លើយ A និង C"],a:"A+C / ចម្លើយ A និង C"},
+        {n:106,t:'m',q:"Risk factors of fasciola hepatica include: / កត្តាហានិភ័យនៃជំងឺព្រូនថ្លើមធំរួមមាន៖",o:["Eating undercooked sheep or goat livers that contain immature forms of the parasite. / ការញ៉ាំថ្លើមចៀម ឬពពែដែលមិនឆ្អិនល្អដែលមានផ្ទុកទម្រង់មិនទាន់លូតលាស់នៃប៉ារ៉ាស៊ីត","Ingesting non contaminated water / ការលេបចូលទឹកដែលគ្មានមេរោគ","Drinking it or by eating vegetables that were washed or irrigated with non contaminated water / ការផឹក ឬញ៉ាំបន្លែដែលលាងដោយទឹកគ្មានមេរោគ","A+B / ចម្លើយ A និង B","A+B+C / ទាំងអស់ខាងលើ"],a:"Eating undercooked sheep or goat livers that contain immature forms of the parasite. / ការញ៉ាំថ្លើមចៀម ឬពពែដែលមិនឆ្អិនល្អដែលមានផ្ទុកទម្រង់មិនទាន់លូតលាស់នៃប៉ារ៉ាស៊ីត"},
+        {n:107,t:'m',q:"Symptoms of fasciola hepatica include: / រោគសញ្ញានៃជំងឺព្រូនថ្លើមធំរួមមាន៖",o:["Hepatic tenderness / ការឈឺថ្លើមនៅពេលស្ទាប","Nausea / ចង់ក្អួត","Prolonged high fever / គ្រុនក្តៅខ្លាំងអូសបន្លាយ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:108,t:'m',q:"Diagnosis of fasciola hepatica base on: / ការធ្វើរោគវិនិច្ឆ័យនៃជំងឺព្រូនថ្លើមធំផ្អែកលើ៖",o:["Stool examination / ការពិនិត្យលាមក","LCR examination / ការពិនិត្យទឹកឆ្អឹងខ្នង","Blood examination / ការពិនិត្យឈាម","Blood culture / ការបណ្តុះឈាម","Others / ផ្សេងៗ"],a:"Stool examination / ការពិនិត្យលាមក"},
+        {n:109,t:'m',q:"Treatment of fasciola hepatica include: / ការព្យាបាលជំងឺព្រូនថ្លើមធំរួមមាន៖",o:["Bithional","Triclabendazole","Surgery / ការវះកាត់","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:110,t:'m',q:"Prevention of fasciola hepatica include: / ការបង្ការជំងឺព្រូនថ្លើមធំរួមមាន៖",o:["Health education / ការអប់រំសុខភាព","Moluskicide / ថ្នាំសម្លាប់ខ្យង","Use medecine for prevention / ការប្រើថ្នាំដើម្បីបង្ការ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B / ចម្លើយ A និង B"},
+        {n:111,t:'m',q:"Fasciolopsis buski (ជំងឺព្រូនសំប៉ែតក្នុងពោះវៀន): Fasciolopsis buski is classify the group of: / ព្រូន Fasciolopsis buski ត្រូវបានចាត់ថ្នាក់ក្នុងក្រុមនៃ៖",o:["Cestodes / ព្រូនសំប៉ែតកង់","Nematodes / ព្រូនមូល","Trematodes / ព្រូនសំប៉ែត","Protozoose / ប្រូតូសូអា","Others / ផ្សេងៗ"],a:"Trematodes / ព្រូនសំប៉ែត"},
+        {n:112,t:'m',q:"Geographic distribution of Fasciolopsis buski found in: / ការបែងចែកតាមភូមិសាស្ត្រនៃព្រូន Fasciolopsis buski ត្រូវបានរកឃើញនៅ៖",o:["Worldwide / ទូទាំងពិភពលោក","Developed countries / ប្រទេសអភិវឌ្ឍន៍","Rural southeast Asia / តំបន់ជនបទនៃអាស៊ីអាគ្នេយ៍","Europe / អឺរ៉ុប","Northeast Asia / អាស៊ីឦសាន"],a:"Rural southeast Asia / តំបន់ជនបទនៃអាស៊ីអាគ្នេយ៍"},
+        {n:113,t:'m',q:"Epidemiology of Fasciolopsis buski include: / រោគរាតត្បាតវិទ្យានៃព្រូន Fasciolopsis buski រួមមាន៖",o:["10 million individuals worldwide / ១០ លាននាក់ទូទាំងពិភពលោក","10 million individuals worldwide (duplicate)","The high incidence of infection was prevalent in male and children ages 2-5 years of age. / អត្រាឆ្លងខ្ពស់កើតមានលើបុរស និងកុមារអាយុ ២-៥ ឆ្នាំ","The high incidence of infection was prevalent in females and children ages 10–14 years of age. / អត្រាឆ្លងខ្ពស់កើតមានលើស្ត្រី និងកុមារអាយុ ១០-១៤ ឆ្នាំ","Males are higher than female / បុរសខ្ពស់ជាងស្ត្រី"],a:"The high incidence of infection was prevalent in females and children ages 10–14 years of age. / អត្រាឆ្លងខ្ពស់កើតមានលើស្ត្រី និងកុមារអាយុ ១០-១៤ ឆ្នាំ"},
+        {n:114,t:'m',q:"Morphology adult worms of Fasciolopsis buski include: / រូបរាងសណ្ឋានព្រូន Fasciolopsis buski ពេញវ័យរួមមាន៖",o:["Smallest fluke to infect humans / ព្រូនតូចបំផុតដែលចម្លងដល់មនុស្ស","Non hermaphrodite / មិនមែនជាភេទពីរក្នុងខ្លួនតែមួយ","About 10–15 mm long / ប្រវែងប្រហែល ១០-១៥ មីលីម៉ែត្រ","Non undulating / មិនមានរាងរលក","Leaf-shaped / រាងដូចស្លឹកឈើ"],a:"Leaf-shaped / រាងដូចស្លឹកឈើ"},
+        {n:115,t:'m',q:"Morphology eggs of Fasciolopsis buski include: / រូបរាងសណ្ឋានពងព្រូន Fasciolopsis buski រួមមាន៖",o:["Small / តូច","Thick-shelled / សំបកក្រាស់","Thin-shelled / សំបកស្តើង","13–16 micrometers (µm) long / ប្រវែង ១៣-១៦ មីក្រូម៉ែត្រ","7–9 µm wide. / ទទឹង ៧-៩ មីក្រូម៉ែត្រ"],a:"Thin-shelled / សំបកស្តើង"},
+        {n:116,t:'m',q:"Host of Fasciolopsis buski includes: / ម្ចាស់ផ្ទះនៃព្រូន Fasciolopsis buski រួមមាន៖",o:["Pigs, / ជ្រូក","Humans / មនុស្ស","Dogs / ឆ្កែ","Snail / ខ្យង","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:117,t:'m',q:"Causes of Fasciolopsis buski include: / មូលហេតុនៃព្រូន Fasciolopsis buski រួមមាន៖",o:["Direct transmission ( direct contact) / ការចម្លងផ្ទាល់","Eat raw aquatic plants / ការញ៉ាំរុក្ខជាតិទឹកឆៅ","Undercooked aquatic plants / ការញ៉ាំរុក្ខជាតិទឹកមិនឆ្អិន","A+B / ចម្លើយ A និង B","B+C / ចម្លើយ B និង C"],a:"B+C / ចម្លើយ B និង C"},
+        {n:118,t:'m',q:"Risk factors of Fasciolopsis buski include: / កត្តាហានិភ័យនៃព្រូន Fasciolopsis buski រួមមាន៖",o:["Eating raw aquatic plants / ការញ៉ាំរុក្ខជាតិទឹកឆៅ","School-age children / កុមារវ័យសិក្សា","Lack of sufficient food inspection and sanitation / កង្វះការត្រួតពិនិត្យអាហារ និងអនាម័យគ្រប់គ្រាន់","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:119,t:'m',q:"Incubation period of Fasciolopsis buski include: / រយៈពេលសម្ងំនៃព្រូន Fasciolopsis buski រួមមាន៖",o:["1-2 days","1-2 weeks","2 -4 weeks","2 -4 months","Others / ផ្សេងៗ"],a:"Others / ផ្សេងៗ"},
+        {n:120,t:'m',q:"Symptoms of fasciolopsis buski: heavy infections can include: / រោគសញ្ញានៃព្រូន Fasciolopsis buski៖ ការឆ្លងខ្លាំងអាចរួមមាន៖",o:["Obstruction of the bowel / ការស្ទះពោះវៀន","Anemia / ភាពស្លេកស្លាំង","Swelling of the skin / ការហើមស្បែក","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:121,t:'m',q:"Diagnosis of fasciolopsis buski can include: / ការធ្វើរោគវិនិច្ឆ័យនៃព្រូន Fasciolopsis buski រួមមាន៖",o:["Microscopic examination of stool / ការពិនិត្យលាមកតាមមីក្រូទស្សន៍","Travel history / ប្រវត្តិធ្វើដំណើរ","Symptoms of fasciolopsis buski / រោគសញ្ញានៃជំងឺ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:122,t:'m',q:"Differential diagnosis of fasciolopsis buski can include: / ការធ្វើរោគវិនិច្ឆ័យបែងចែកនៃព្រូន Fasciolopsis buski រួមមាន៖",o:["Chronic gastritis. / រលាកក្រពះរ៉ាំរ៉ៃ","Colite / រលាកពោះវៀនធំ","Lung cancer / មហារីកសួត","Appendicitis / រលាកខ្នែងពោះវៀន","Hepatitis / រលាកថ្លើម"],a:"Chronic gastritis. / រលាកក្រពះរ៉ាំរ៉ៃ"},
+        {n:123,t:'m',q:"Complications of fasciolopsis buski can include: / ផលវិបាកនៃព្រូន Fasciolopsis buski រួមមាន៖",o:["Intestinal perforation / ការធ្លាយពោះវៀន","Intestinal obstruction / ការស្ទះពោះវៀន","Stomach perforation / ការធ្លាយក្រពះ","Cancer of stomach / មហារីកក្រពះ","A+B / ចម្លើយ A និង B"],a:"A+B / ចម្លើយ A និង B"},
+        {n:124,t:'m',q:"Prevention of fasciolopsis buski include: / ការបង្ការព្រូន Fasciolopsis buski រួមមាន៖",o:["Drinking water can be filtered or boiled / ទឹកផឹកអាចត្រូវបានចម្រោះ ឬដាំឱ្យពុះ","Pig feces should be used as a fertilizer in agriculture. / លាមកជ្រូកគួរត្រូវបានប្រើជាជីកសិកម្ម","Human feces should be used as a fertilizer in agriculture / លាមកមនុស្សគួរត្រូវបានប្រើជាជីកសិកម្ម","Freezing vegetables at 20 °C for a few days / ការបង្កកបន្លែនៅ ២០ អង្សាសេ រយៈពេលពីរបីថ្ងៃ","A+B+C+D / ទាំងអស់ខាងលើ"],a:"Drinking water can be filtered or boiled / ទឹកផឹកអាចត្រូវបានចម្រោះ ឬដាំឱ្យពុះ"},
+        {n:125,t:'m',q:"Diphyllobothrium latum (ជំងឺតេនញ៉ាត្រី): The segments of the adult worm Diphyllobothrium latum is composed of: / កង់នៃព្រូនតេនញ៉ាត្រីពេញវ័យផ្សំឡើងដោយ៖",o:["Scolex / ក្បាល","Neck / ក","Lower body / ដងខ្លួនផ្នែកខាងក្រោម","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B+C / ចម្លើយ A, B និង C"},
+        {n:126,t:'m',q:"Diphyllobothrium latum is the: / ព្រូនតេនញ៉ាត្រី គឺជា៖",o:["Smallest tape worm / តេនញ៉ាតូចបំផុត","Biggest tape worm / តេនញ៉ាធំបំផុត","Longest tape worm / តេនញ៉ាវែងបំផុត","Medium tape worm / តេនញ៉ាទំហំមធ្យម","Others / ផ្សេងៗ"],a:"Longest tape worm / តេនញ៉ាវែងបំផុត"},
+        {n:127,t:'m',q:"Transmission of Diphyllobothrium latum is: / ការចម្លងរោគនៃព្រូនតេនញ៉ាត្រីគឺ៖",o:["Contact person to person / ការប៉ះពាល់ពីមនុស្សម្នាក់ទៅមនុស្សម្នាក់","Drinking and eating unsafe water and fruit. / ការផឹកទឹក និងញ៉ាំផ្លែឈើមិនមានសុវត្ថិភាព","Eating raw or undercooking freshwater fish. / ការញ៉ាំត្រីទឹកសាបឆៅ ឬមិនឆ្អិនល្អ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"Eating raw or undercooking freshwater fish. / ការញ៉ាំត្រីទឹកសាបឆៅ ឬមិនឆ្អិនល្អ"},
+        {n:128,t:'m',q:"Complication of Diphyllobothrium latum : Untreated, fish tapeworm infection may cause: / ផលវិបាកនៃព្រូនតេនញ៉ាត្រី៖ បើមិនបានព្យាបាល ការឆ្លងតេនញ៉ាត្រីអាចបណ្តាលឱ្យ៖",o:["Intestinal blockage / ការស្ទះពោះវៀន","Megaloblastic anemia / ភាពស្លេកស្លាំងប្រភេទ Megaloblastic","Peritonitis / រលាកស្រោមពោះ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយ A, B និង C"],a:"A+B / ចម្លើយ A និង B"},
+        {n:129,t:'m',q:"Taeniasis saginata and Taeniasis Solium (ជំងឺតេនញ៉ាគោ និងតេនញ៉ាជ្រូក): Taeniasis saginata is a human’s parasitic infection caused by the tapeworm Species / តេនញ៉ាគោ (T. saginata) គឺជាការឆ្លងប៉ារ៉ាស៊ីតលើមនុស្សដែលបង្កឡើងដោយប្រភេទតេនញ៉ា៖",o:["Beef tapeworm / តេនញ៉ាគោ","Pork tapeworm / តេនញ៉ាជ្រូក","Rodent tapeworm / តេនញ៉ាសត្វកកេរ","Dog tapeworm / តេនញ៉ាឆ្កែ","Others / ផ្សេងៗ"],a:"Beef tapeworm / តេនញ៉ាគោ"},
+        {n:130,t:'m',q:"Taeniasis Solium is a humans parasitic infection caused by the tapeworm species: / តេនញ៉ាជ្រូក (T. solium) គឺជាការឆ្លងប៉ារ៉ាស៊ីតលើមនុស្សដែលបង្កឡើងដោយប្រភេទតេនញ៉ា៖",o:["Beef tapeworm / តេនញ៉ាគោ","Pork tapeworm / តេនញ៉ាជ្រូក","Dog tapeworm / តេនញ៉ាឆ្កែ","Rodent tapeworm / តេនញ៉ាសត្វកកេរ","Others / ផ្សេងៗ"],a:"Pork tapeworm / តេនញ៉ាជ្រូក"},
+        {n:131,t:'m',q:"Geographic distribution of Taeniasis saginata include: / ការបែងចែកតាមភូមិសាស្ត្រនៃតេនញ៉ាគោរួមមាន៖",o:["Worldwide / ទូទាំងពិភពលោក","Latin America / អាមេរិកឡាទីន","Africa / អាហ្វ្រិក","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:132,t:'m',q:"Geographic distribution of Taeniasis Solium include: / ការបែងចែកតាមភូមិសាស្ត្រនៃតេនញ៉ាជ្រូករួមមាន៖",o:["Latin America / អាមេរិកឡាទីន","Asia / អាស៊ី","Africa / អាហ្វ្រិក","Central and South America (especially Mexico, Venezuela, and Chile) / អាមេរិកកណ្តាល និងខាងត្បូង","A+B+C / ទាំងអស់ខាងលើ"],a:"Central and South America (especially Mexico, Venezuela, and Chile) / អាមេរិកកណ្តាល និងខាងត្បូង"}
+        ];
+
+        let quizDataPart5 = [
+        {n:133,t:'m',q:"Morphology of Taeniasis saginata include: / រូបរាងសណ្ឋានតេនញ៉ាគោរួមមាន៖",o:["Scolex is globular / ក្បាលមានរាងមូលដូចស្វ៊ែរ","Scolex is quadrate / ក្បាលមានរាងបួនជ្រុង","700 to 1000 proglottids / មានកង់ពី ៧០០ ទៅ ១០០០ កង់","100,000 eggs per proglottid / មានពង ១០០,០០០ ក្នុងមួយកង់","Thin and transparent / ស្តើង និងថ្លា"],a:"Scolex is globular / ក្បាលមានរាងមូលដូចស្វ៊ែរ"},
+        {n:134,t:'m',q:"Morphology of Taeniasis solium include: / រូបរាងសណ្ឋានតេនញ៉ាជ្រូករួមមាន៖",o:["Scolex is quadrate / ក្បាលមានរាងបួនជ្រុង","100,000 eggs per proglottid / មានពង ១០០,០០០ ក្នុងមួយកង់","Thin and transparent / ស្តើង និងថ្លា","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:135,t:'m',q:"Hote of Taeniasis saginata include: / ម្ចាស់ផ្ទះនៃតេនញ៉ាគោរួមមាន៖",o:["Humans / មនុស្ស","Monkeys / ស្វា","Buffalo / ក្របី","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:136,t:'m',q:"Hote of Taeniasis solium include: / ម្ចាស់ផ្ទះនៃតេនញ៉ាជ្រូករួមមាន៖",o:["Giraffes / សត្វហ្សីរ៉ាហ្វ","Monkeys / ស្វា","Buffalo / ក្របី","Rats / កណ្តុរ","Dogs, cats are very rarely / ឆ្កែ ឆ្មា គឺកម្របំផុត"],a:"Dogs, cats are very rarely / ឆ្កែ ឆ្មា គឺកម្របំផុត"},
+        {n:137,t:'m',q:"Causes of Taeniasis saginata include: / មូលហេតុនៃតេនញ៉ាគោរួមមាន៖",o:["Eating raw or undercooked beef. / ការញ៉ាំសាច់គោឆៅ ឬមិនឆ្អិនល្អ","Eating raw or undercooked pork. / ការញ៉ាំសាច់ជ្រូកឆៅ ឬមិនឆ្អិនល្អ","Contact with the stool / ការប៉ះពាល់ជាមួយលាមក","A+C / ចម្លើយ A និង C","B+C / ចម្លើយ B និង C"],a:"A+C / ចម្លើយ A និង C"},
+        {n:138,t:'m',q:"Causes of Taeniasis solium include: / មូលហេតុនៃតេនញ៉ាជ្រូករួមមាន៖",o:["Eating raw or undercooked beef. / ការញ៉ាំសាច់គោឆៅ ឬមិនឆ្អិនល្អ","Eating raw or undercooked pork. / ការញ៉ាំសាច់ជ្រូកឆៅ ឬមិនឆ្អិនល្អ","Contact with the stool / ការប៉ះពាល់ជាមួយលាមក","A+C / ចម្លើយ A និង C","B+C / ចម្លើយ B និង C"],a:"B+C / ចម្លើយ B និង C"},
+        {n:139,t:'m',q:"Transmission of Taeniasis saginata includes: / ការចម្លងរោគនៃតេនញ៉ាគោរួមមាន៖",o:["Eating of undercooked beef containing the cysticerci / ការញ៉ាំសាច់គោមិនឆ្អិនដែលមានផ្ទុកសំបុកព្រូន","Eating raw or insufficiently cooked measly pork containing the cysticerci. / ការញ៉ាំសាច់ជ្រូកឆៅ ឬមិនឆ្អិនដែលមានមេរោគ","Indirect contact / ការប៉ះពាល់ដោយប្រយោល","A+C / ចម្លើយ A និង C","B+C / ចម្លើយ B និង C"],a:"Eating of undercooked beef containing the cysticerci / ការញ៉ាំសាច់គោមិនឆ្អិនដែលមានផ្ទុកសំបុកព្រូន"},
+        {n:140,t:'m',q:"Transmission of Taeniasis solium include: / ការចម្លងរោគនៃតេនញ៉ាជ្រូករួមមាន៖",o:["Eating of undercooked beef containing the cysticerci","Eating raw or insufficiently cooked measly pork containing the cysticerci. / ការញ៉ាំសាច់ជ្រូកឆៅ ឬមិនឆ្អិនដែលមានផ្ទុកសំបុកព្រូន","Indirect contact / ការប៉ះពាល់ដោយប្រយោល","A+C / ចម្លើយ A និង C","B+C / ចម្លើយ B និង C"],a:"Eating raw or insufficiently cooked measly pork containing the cysticerci. / ការញ៉ាំសាច់ជ្រូកឆៅ ឬមិនឆ្អិនដែលមានផ្ទុកសំបុកព្រូន"},
+        {n:141,t:'m',q:"Incubation period of Taeniasis saginata include: / រយៈពេលសម្ងំនៃតេនញ៉ាគោរួមមាន៖",o:["2 to 3 days","2 to 3 weeks","4 to 5 weeks","2 to 3 months / ២ ទៅ ៣ ខែ","4 to 6 months"],a:"2 to 3 months / ២ ទៅ ៣ ខែ"},
+        {n:142,t:'m',q:"Symptoms of Taeniasis solium include: / រោគសញ្ញានៃតេនញ៉ាជ្រូករួមមាន៖",o:["Abdominal pain / ឈឺពោះ","Constipation chronic / ការទល់លាមករ៉ាំរ៉ៃ","Loss of appetite / ការបាត់បង់ចំណង់អាហារ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:143,t:'m',q:"Medical treatment of Taeniasis solium includes: / ការព្យាបាលតាមវេជ្ជសាស្ត្រនៃតេនញ៉ាជ្រូករួមមាន៖",o:["Mebendazol","Metronidazol","Niclosamide / ថ្នាំ Niclosamide","Rifampicine","A+B+C+D / ទាំងអស់ខាងលើ"],a:"Niclosamide / ថ្នាំ Niclosamide"},
+        {n:144,t:'m',q:"Complications of Taeniasis saginata include: / ផលវិបាកនៃតេនញ៉ាគោរួមមាន៖",o:["Intestinal obstruction / ការស្ទះពោះវៀន","Cholecystitis / រលាកប្រមាត់","Meningitis / រលាកស្រោមខួរ","Pneumonia / រលាកសួត","Cystitis / រលាកប្លោកនោម"],a:"Intestinal obstruction / ការស្ទះពោះវៀន"},
+        {n:145,t:'m',q:"Prevention of Taeniasis saginata includes: / ការបង្ការតេនញ៉ាគោរួមមាន៖",o:["Good hygiene and hand washing before using the toilet. / អនាម័យល្អ និងលាងដៃមុនប្រើបង្គន់","Avoiding raw meat and cooking meat well enough. / ជៀសវាងសាច់ឆៅ និងចម្អិនសាច់ឱ្យបានឆ្អិនល្អ","Freezing meats to -5° for 4 days. / ការបង្កកសាច់នៅសីតុណ្ហភាព -៥ អង្សាសេ រយៈពេល ៤ ថ្ងៃ","B+C / ចម្លើយ B និង C","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"B+C / ចម្លើយ B និង C"},
+        {n:146,t:'m',q:"Hymenolepis nana or dwarf tapeworm (ជំងឺតេនញ៉ាតឿ): Hymenolepis nana or dwarf tapeworm is: / តេនញ៉ាតឿ (H. nana) គឺជា៖",o:["Big tapeworm in humans / តេនញ៉ាធំលើមនុស្ស","Small tapeworm in humans / តេនញ៉ាតូចលើមនុស្ស","Sometimes found in great numbers in the intestine. / ជួនកាលត្រូវបានរកឃើញក្នុងចំនួនដ៏ច្រើនក្នុងពោះវៀន","A+B / ចម្លើយ A និង B","B+C / ចម្លើយ B និង C"],a:"B+C / ចម្លើយ B និង C"},
+        {n:147,t:'m',q:"Geographic distribution of Hymenolepis nana include: / ការបែងចែកតាមភូមិសាស្ត្រនៃតេនញ៉ាតឿរួមមាន៖",o:["Frequent in hot countries / ជួបញឹកញាប់ក្នុងប្រទេសក្តៅ","Worldwide / ទូទាំងពិភពលោក","Persons living in areas where sanitation and personal hygiene is adequate. / មនុស្សរស់នៅក្នុងតំបន់ដែលមានអនាម័យគ្រប់គ្រាន់","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B / ចម្លើយ A និង B"},
+        {n:148,t:'m',q:"Infection of Hymenolepis nana is most common in: / ការឆ្លងតេនញ៉ាតឿគឺមានសភាពទូទៅបំផុតចំពោះ៖",o:["Adults / មនុស្សពេញវ័យ","Children aged 4-10 years / កុមារអាយុ ៤-១០ ឆ្នាំ","Children aged 2-4 years","Children aged 8-12 years","Immuno competent"],a:"Children aged 4-10 years / កុមារអាយុ ៤-១០ ឆ្នាំ"},
+        {n:149,t:'m',q:"Adult worm of Hymenolepis nana is: / តេនញ៉ាតឿពេញវ័យគឺ៖",o:["100-200 proglottids / មានកង់ពី ១០០ ទៅ ២០០","10-45mm long / ប្រវែង ១០-៤៥ មីលីម៉ែត្រ","0.5- 1mm wide / ទទឹង ០.៥-១ មីលីម៉ែត្រ","B+C / ចម្លើយ B និង C","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:150,t:'m',q:"Definitive host of Hymenolepis nana includes: / ម្ចាស់ផ្ទះចុងក្រោយនៃតេនញ៉ាតឿរួមមាន៖",o:["Humans / មនុស្ស","Beetles / សត្វល្អិតកញ្ចែ","Fleas / ចៃឆ្កែ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"Humans / មនុស្ស"},
+        {n:151,t:'m',q:"Intermediate host of Hymenolepis nana include: / ម្ចាស់ផ្ទះកណ្តាលនៃតេនញ៉ាតឿរួមមាន៖",o:["Rodent / សត្វកកេរ","Humans / មនុស្ស","Beetles / សត្វល្អិតកញ្ចែ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"Beetles / សត្វល្អិតកញ្ចែ"},
+        {n:152,t:'m',q:"Causes of Hymenolepis nana include: / មូលហេតុនៃតេនញ៉ាតឿរួមមាន៖",o:["Animals become non infected when they eat / សត្វក្លាយជាមិនឆ្លងមេរោគនៅពេលវាស៊ី","Humans become infected when they eat / មនុស្សក្លាយជាឆ្លងមេរោគនៅពេលពួកគេញ៉ាំ","Material non contaminated by insects / សម្ភារៈមិនប្រឡាក់មេរោគដោយសត្វល្អិត","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"Humans become infected when they eat / មនុស្សក្លាយជាឆ្លងមេរោគនៅពេលពួកគេញ៉ាំ"},
+        {n:153,t:'m',q:"Risk factors of Hymenolepis nana include: / កត្តាហានិភ័យនៃតេនញ៉ាតឿរួមមាន៖",o:["Contact with environments contaminated with human feces. / ការប៉ះពាល់នឹងបរិស្ថានដែលប្រឡាក់ដោយលាមកមនុស្ស","Consumption of untreated water / ការប្រើប្រាស់ទឹកដែលមិនទាន់បានសម្អាត","Presence of proper sanitation / វត្តមានអនាម័យត្រឹមត្រូវ","A+B / ចម្លើយ A និង B","A+B+C / ទាំងអស់ខាងលើ"],a:"A+B / ចម្លើយ A និង B"},
+        {n:154,t:'m',q:"Hymenolepis nana or dwarf tapeworm is a : / តេនញ៉ាតឿ គឺជា៖",o:["Big tapeworm in animal","Small tapeworm in animal","Big tapeworm in humans","Small tapeworm in humans / តេនញ៉ាតូចលើមនុស្ស","Medium tapeworm in humans"],a:"Small tapeworm in humans / តេនញ៉ាតូចលើមនុស្ស"},
+        {n:155,t:'m',q:"Epidemiology of Hymenolepis nana : / រោគរាតត្បាតវិទ្យានៃតេនញ៉ាតឿ៖",o:["Estimated rates of infection in various regions range from 0.1-58%. / អត្រាឆ្លងប៉ាន់ស្មានក្នុងតំបន់ផ្សេងៗមានចន្លោះពី ០.១ ដល់ ៥៨%","It is estimated to have 50-75 million carriers of H. nana / គេប៉ាន់ស្មានថាមានអ្នកផ្ទុកមេរោគពី ៥០ ដល់ ៧៥ លាននាក់","Infection is most common in children aged 4-10 years / ការឆ្លងមានសភាពទូទៅបំផុតលើកុមារអាយុ ៤-១០ ឆ្នាំ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:156,t:'m',q:"Morphology adult worm of Hymenolepis nana : / រូបរាងសណ្ឋានតេនញ៉ាតឿពេញវ័យ៖",o:["5-10mm long, / ប្រវែង ៥-១០ មីលីម៉ែត្រ","Neck is short / កខ្លី","10-20 proglottids / មានកង់ ១០-២០","0.5- 1mm wide / ទទឹង ០.៥-១ មីលីម៉ែត្រ","Others / ផ្សេងៗ"],a:"0.5- 1mm wide / ទទឹង ០.៥-១ មីលីម៉ែត្រ"},
+        {n:157,t:'m',q:"Definitive host of Hymenolepis nana: / ម្ចាស់ផ្ទះចុងក្រោយនៃតេនញ៉ាតឿ៖",o:["Beetles and Fleas / សត្វល្អិតកញ្ចែ និងចៃឆ្កែ","Rodent / សត្វកកេរ","Humans / មនុស្ស","A+B / ចម្លើយ A និង B","B+C / ចម្លើយ B និង C"],a:"Humans / មនុស្ស"},
+        {n:158,t:'m',q:"Intermediate host of Hymenolepis nana : / ម្ចាស់ផ្ទះកណ្តាលនៃតេនញ៉ាតឿ៖",o:["Fleas / ចៃឆ្កែ","Beetles / កញ្ចែ","Rodent / សត្វកកេរ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B / ចម្លើយ A និង B"},
+        {n:159,t:'m',q:"Life cycle of Hymenolepis nana : / វដ្តជីវិតនៃតេនញ៉ាតឿ៖",o:["Ingestion of H. nana eggs, primarily from human stool. / ការលេបចូលពងតេនញ៉ា ជាចម្បងពីលាមកមនុស្ស","The eggs hatch in the stomach or small intestine, and the liberated larvae, or oncospheres, penetrate the villus in the upper small intestine. / ពងញាស់ក្នុងក្រពះ ឬពោះវៀនតូច ហើយកូនព្រូន (oncospheres) ទម្លុះភ្នាសពោះវៀនតូចផ្នែកខាងលើ","The adult worms mature within several weeks / ព្រូនពេញវ័យលូតលាស់ក្នុងរយៈពេលពីរបីសប្តាហ៍","Accidental ingestion of the insect intermediate host can result in development of the adult worms. / ការលេបចូលដោយចៃដន្យនូវសត្វល្អិតដែលជាម្ចាស់ផ្ទះកណ្តាល អាចបណ្តាលឱ្យមានការលូតលាស់ជាព្រូនពេញវ័យ","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:160,t:'m',q:"All of answers are true exclude one is false answer the risk factors of Hymenolepis Nana, Find it: / ចម្លើយទាំងអស់គឺត្រឹមត្រូវ លើកលែងតែ ១ គឺខុសទាក់ទងនឹងកត្តាហានិភ័យនៃតេនញ៉ាតឿ ចូររកវា៖",o:["Contact with environments contaminated with human feces. / ការប៉ះពាល់នឹងបរិស្ថានប្រឡាក់ដោយលាមកមនុស្ស","Absence of proper sanitation / កង្វះអនាម័យត្រឹមត្រូវ","Adequate treatment of excreta and waste / ការគ្រប់គ្រងកាកសំណល់ និងលាមកបានត្រឹមត្រូវ","Consumption of untreated water / ការប្រើប្រាស់ទឹកដែលមិនទាន់បានសម្អាត","Others / ផ្សេងៗ"],a:"Adequate treatment of excreta and waste / ការគ្រប់គ្រងកាកសំណល់ និងលាមកបានត្រឹមត្រូវ"},
+        {n:161,t:'m',q:"Transmission of Hymenolepis Nana include: / ការចម្លងរោគនៃតេនញ៉ាតឿរួមមាន៖",o:["Ingestion of food contaminated with feces (human or rodent) Fecal/oral contact. / ការញ៉ាំអាហារប្រឡាក់លាមក (មនុស្ស ឬសត្វកកេរ)","Ingestion of infected beetle / ការលេបចូលសត្វកញ្ចែដែលមានមេរោគ","Touching your mouth with contaminated fingers. / ការប៉ះពាល់មាត់ដោយប្រើម្រាមដៃដែលមានមេរោគ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:162,t:'m',q:"Incubation period of Hymenolepis Nana include: / រយៈពេលសម្ងំនៃតេនញ៉ាតឿរួមមាន៖",o:["1 - 2weeks / ១ - ២ សប្តាហ៍","2 - 3weeks / ២ - ៣ សប្តាហ៍","3 - 4weeks / ៣ - ៤ សប្តាហ៍","2 - 4weeks / ២ ទៅ ៤ សប្តាហ៍","4 - 5weeks / ៤ - ៥ សប្តាហ៍"],a:"2 - 4weeks / ២ ទៅ ៤ សប្តាហ៍"},
+        {n:163,t:'m',q:"Find the false answer of Hymenolepis Nana include: / ចូររកចម្លើយដែលខុសនៃជំងឺតេនញ៉ាតឿ៖",o:["Loss of appetite and loss of weight / ការបាត់បង់ចំណង់អាហារ និងស្រកទម្ងន់","Vomiting / ក្អួត","Head ach / ឈឺក្បាល","Gastrointestinal pain / ឈឺក្រពះពោះវៀន","Diarrhoea / រាក"],a:"Head ach / ឈឺក្បាល"},
+        {n:164,t:'m',q:"Diagnosis of Hymenolepis Nana include: / ការធ្វើរោគវិនិច្ឆ័យនៃតេនញ៉ាតឿរួមមាន៖",o:["CT scan / ការស្កេន CT","Detection of eggs in stool / ការរកឃើញពងព្រូនក្នុងលាមក","Stool culture / ការបណ្តុះលាមក","Scott test of Graham / តេស្តស្កុតរបស់ Graham","Rx of lung / ការថតកាំរស្មីអ៊ិចសួត"],a:"Detection of eggs in stool / ការរកឃើញពងព្រូនក្នុងលាមក"},
+        {n:165,t:'m',q:"Differential diagnosis of Hymenolepis Nana include: / ការធ្វើរោគវិនិច្ឆ័យបែងចែកនៃតេនញ៉ាតឿរួមមាន៖",o:["Colitis / រលាកពោះវៀនធំ","Ascariasis / ជំងឺព្រូនចង្កឹះ","Appendicitis / រលាកខ្នែងពោះវៀន","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B / ចម្លើយ A និង B"}
+        ];
+
+        let quizDataPart6 = [
+        {n:166,t:'m',q:"Medical treatment of Hymenolepis Nana include: / ការព្យាបាលតាមវេជ្ជសាស្ត្រនៃតេនញ៉ាតឿរួមមាន៖",o:["Praziquantel / ថ្នាំ Praziquantel","Niclosamide / ថ្នាំ Niclosamide","Albendazole. / ថ្នាំ Albendazole","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:167,t:'m',q:"Prevention of Hymenolepis Nana include: / ការបង្ការតេនញ៉ាតឿរួមមាន៖",o:["Destruction of rats and mice / ការសម្លាប់កណ្តុរ និងកណ្តុរប្រមេះ","Good hygiene / អនាម័យល្អ","Treating of infected persons / ការព្យាបាលអ្នកដែលឆ្លងមេរោគ","Destruction of insect / ការកម្ចាត់សត្វល្អិត","A+B+C / ចម្លើយ A, B និង C"],a:"A+B+C / ចម្លើយ A, B និង C"},
+        {n:168,t:'m',q:"Echinococcus granulosus (ជំងឺតេនញ៉ាឆ្កែ): Definition of echinococcus granulosus: Echinococcus granulosus, also called hydatid worm belong to class: / និយមន័យនៃ E. granulosus៖ ព្រូន E. granulosus ឬហៅម្យ៉ាងទៀតថា ព្រូន Hydatid ស្ថិតក្នុងថ្នាក់៖",o:["Cestode. / តេនញ៉ា/ព្រូនសំប៉ែតកង់","Nematode / ព្រូនមូល","Bacteria / បាក់តេរី","Virus / វីរុស","Others / ផ្សេងៗ"],a:"Cestode. / តេនញ៉ា/ព្រូនសំប៉ែតកង់"},
+        {n:169,t:'m',q:"Reservoirs of echinococcus granulosus (definitive hosts): / ម្ាស់ផ្ទះផ្ទុកមេរោគ (ម្ចាស់ផ្ទះចុងក្រោយ) នៃព្រូន Hydatid៖",o:["Sheep / ចៀម","Deer / ក្តាន់","Goats / ពពែ","Horses / សេះ","Dogs. / ឆ្កែ"],a:"Dogs. / ឆ្កែ"},
+        {n:170,t:'m',q:"Reservoirs of echinococcus granulosus ( Intermediate hosts): / ម្ាស់ផ្ទះផ្ទុកមេរោគ (ម្ចាស់ផ្ទះកណ្តាល) នៃព្រូន Hydatid៖",o:["Wolves / ចចក","Cats / ឆ្មា","Goats. / ពពែ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"Goats. / ពពែ"},
+        {n:171,t:'m',q:"Differential diagnosis of echinococcus granulosus / ការធ្វើរោគវិនិច្ឆ័យបែងចែកនៃជំងឺព្រូន Hydatid៖",o:["Brain obstruction / ការស្ទះខួរក្បាល","Cholangitis / រលាកផ្លូវទឹកប្រមាត់","Biliary obstruction / ការស្ទះផ្លូវទឹកប្រមាត់","A+B / ចម្លើយ A និង B","A+B+C. / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C. / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:172,t:'m',q:"Giardiasis (ជំងឺហ្ស៊ីអាឌីយ៉ាស៊ីស): Giardiasis is a parasitic disease caused by: / ជំងឺហ្ស៊ីអាឌីយ៉ាស៊ីស គឺជាជំងឺប៉ារ៉ាស៊ីតដែលបង្កឡើងដោយ៖",o:["Cestodes","Protozoan / ប្រូតូសូអា","Trematodes","Nematodes","Others"],a:"Protozoan / ប្រូតូសូអា"},
+        {n:173,t:'m',q:"Find 1 of all is not high-risk groups of Giardiasis include: / ក្នុងចំណោមទាំងអស់នេះ ចូររក ១ ដែលមិនមែនជាក្រុមហានិភ័យខ្ពស់នៃជំងឺហ្ស៊ីអាឌីយ៉ាស៊ីស៖",o:["Infants / ទារក","International adoptees / កុមារស្មុំមកពីបរទេស","Young children / កុមារតូចៗ","Travelers / អ្នកធ្វើដំណើរ","Immuno competent individuals / បុគ្គលដែលមានប្រព័ន្ធភាពស៊ាំធម្មតា"],a:"Immuno competent individuals / បុគ្គលដែលមានប្រព័ន្ធភាពស៊ាំធម្មតា"},
+        {n:174,t:'m',q:"Reservoirs (definitive host) of Giardiasis include: / ម្ចាស់ផ្ទះផ្ទុកមេរោគ (ម្ចាស់ផ្ទះចុងក្រោយ) នៃជំងឺហ្ស៊ីអាឌីយ៉ាស៊ីសរួមមាន៖",o:["Bears / ខ្លាឃ្មុំ","Humans / មនុស្ស","Primates / សត្វអំបូរស្វា","Cattle / គោក្របី","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:175,t:'m',q:"In 2013 people with symptomatic giardiasis in the world : / ក្នុងឆ្នាំ ២០១៣ ចំនួនមនុស្សដែលមានរោគសញ្ញាហ្ស៊ីអាឌីយ៉ាស៊ីសក្នុងពិភពលោកគឺ៖",o:["80 million / ៨០ លាននាក់","180 million / ១៨០ លាននាក់","280 million / ២៨០ លាននាក់","380 million / ៣៨០ លាននាក់","480 million / ៤៨០ លាននាក់"],a:"280 million / ២៨០ លាននាក់"},
+        {n:176,t:'m',q:"The infective stage of G. intestinalis is:. / ដំណាក់កាលចម្លងនៃ G. intestinalis គឺ៖",o:["Giardia trophozoites / ទម្រង់លូតលាស់","Giardia cysts / ទម្រង់ស៊ីស្ត/ពងសំបុក","Young trophozoite of giardia","Adult giardia trophozoites","Others"],a:"Giardia cysts / ទម្រង់ស៊ីស្ត/ពងសំបុក"},
+        {n:177,t:'m',q:"Causes of G. intestinalis include: / មូលហេតុនៃ G. intestinalis រួមមាន៖",o:["Eating safe food / ការញ៉ាំអាហារដែលមានសុវត្ថិភាព","Swallowing non contaminated water / ការលេបចូលទឹកដែលគ្មានមេរោគ","Person-to-person contact / ការប៉ះផ្ទាល់ពីមនុស្សម្នាក់ទៅមនុស្សម្នាក់","Homosexual / អ្នកស្រឡាញ់ភេទដូចគ្នា","A+B+C+D / ទាំងអស់ខាងលើ"],a:"Person-to-person contact / ការប៉ះផ្ទាល់ពីមនុស្សម្នាក់ទៅមនុស្សម្នាក់"},
+        {n:178,t:'m',q:"High risk factors for Giardiasis include: / កត្តាហានិភ័យខ្ពស់សម្រាប់ជំងឺហ្ស៊ីអាឌីយ៉ាស៊ីសរួមមាន៖",o:["Travelers to non endemic areas / អ្នកធ្វើដំណើរទៅតំបន់ដែលគ្មានជំងឺរាតត្បាត","Live in a household with, people who are not sick with giardiasis / រស់នៅក្នុងផ្ទះជាមួយអ្នកដែលមិនមានជំងឺហ្ស៊ីអាឌីយ៉ាស៊ីស","Immuno competent individuals / បុគ្គលដែលមានប្រព័ន្ធភាពស៊ាំធម្មតា","Sexually active homosexual men. / បុរសស្រឡាញ់ភេទដូចគ្នាដែលមានសកម្មភាពផ្លូវភេទ","Others / ផ្សេងៗ"],a:"Sexually active homosexual men. / បុរសស្រឡាញ់ភេទដូចគ្នាដែលមានសកម្មភាពផ្លូវភេទ"},
+        {n:179,t:'m',q:"1 of all is not the true answer the transmission of Giardiasis: / ក្នុងចំណោមទាំងអស់នេះ ចូររក ១ ដែលមិនមែនជាចម្លើយពិតអំពីការចម្លងរោគនៃជំងឺហ្ស៊ីអាឌីយ៉ាស៊ីស៖",o:["Swimming pools / អាងហែលទឹក","Faeco-oral route / ផ្លូវពីលាមកទៅមាត់","Direct contact with infected animals / ការប៉ះផ្ទាល់ជាមួយសត្វដែលមានមេរោគ","Blood transfusion / ការបញ្ចូលឈាម","Direct contact contaminated objects. / ការប៉ះពាល់វត្ថុដែលមានមេរោគដោយផ្ទាល់"],a:"Blood transfusion / ការបញ្ចូលឈាម"},
+        {n:180,t:'m',q:"Incubation period of Giardiasis: / រយៈពេលសម្ងំនៃជំងឺហ្ស៊ីអាឌីយ៉ាស៊ីស៖",o:["1-2 hours / ១-២ ម៉ោង","1-2 days / ១-២ ថ្ងៃ","1-2 months / ១-២ ខែ","1-2 years / ១-២ ឆ្នាំ","Others / ផ្សេងៗ"],a:"Others / ផ្សេងៗ"},
+        {n:181,t:'m',q:"Symptoms of Giardiasis include: / រោគសញ្ញានៃជំងឺហ្ស៊ីអាឌីយ៉ាស៊ីសរួមមាន៖",o:["Weight loss / ការស្រកទម្ងន់","Bloating / ការឆ្អល់ពោះ","Loss of appetite / ការបាត់បង់ចំណង់អាហារ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:182,t:'m',q:"Diagnosis of Giardiasis include: / ការធ្វើរោគវិនិច្ឆ័យនៃជំងឺហ្ស៊ីអាឌីយ៉ាស៊ីសរួមមាន៖",o:["Blood examination / ការពិនិត្យឈាម","Fecal examination / ការពិនិត្យលាមក","Duodenal fluid examination / ការពិនិត្យទឹកក្នុងឌុយអូដេណូម","Bile examination / ការពិនិត្យទឹកប្រមាត់","B+C+D / ចម្លើយ B, C និង D"],a:"B+C+D / ចម្លើយ B, C និង D"},
+        {n:183,t:'m',q:"Treatment of G.intestinalis can include: / ការព្យាបាល G. intestinalis រួមមាន៖",o:["Albendazole / ថ្នាំ Albendazole","Metronidazole / ថ្នាំ Metronidazole","Furazolidone / ថ្នាំ Furazolidone","B+C / ចម្លើយ B និង C","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"B+C / ចម្លើយ B និង C"},
+        {n:184,t:'m',q:"Differential diagnosis of G.intestinalis can include: / ការធ្វើរោគវិនិច្ឆ័យបែងចែកនៃ G. intestinalis រួមមាន៖",o:["Amibiasis / ជំងឺអាមីប","Cryptosporidiosis / ជំងឺគ្រីបតូស្ប៉ូរីឌីយ៉ូស៊ីស","Bacterial gastroenteritis / ការរលាកក្រពះពោះវៀនដោយបាក់តេរី","Trchomoniasis / ជំងឺទ្រីកូម៉ូណាស","Hymenolepis nana / ជំងឺតេនញ៉ាតឿ"],a:"Cryptosporidiosis / ជំងឺគ្រីបតូស្ប៉ូរីឌីយ៉ូស៊ីស"},
+        {n:185,t:'m',q:"Species of giardia include: / ប្រភេទនៃ Giardia រួមមាន៖",o:["2 different species","3 different species","4 different species","5 different species","Others / ផ្សេងៗ"],a:"Others / ផ្សេងៗ"},
+        {n:186,t:'m',q:"Complications of giardiasis include: / ផលវិបាកនៃជំងឺហ្ស៊ីអាឌីយ៉ាស៊ីសរួមមាន៖",o:["Dehydration. / ការខ្សោះជាតិទឹក","Anemia / ភាពស្លេកស្លាំង","Appendicitis / រលាកខ្នែងពោះវៀន","Bronchitis / រលាកទងសួត","Encephalitis / រលាកខួរក្បាល"],a:"Dehydration. / ការខ្សោះជាតិទឹក"},
+        {n:187,t:'m',q:"Prognosis of giardiasis includes: / ការព្យាករណ៍រោគនៃជំងឺហ្ស៊ីអាឌីយ៉ាស៊ីសរួមមាន៖",o:["Death / មរណភាព","Usually good / ជាធម្មតាល្អ","Re-infection can occur. / ការឆ្លងឡើងវិញអាចកើតមាន","B+C / ចម្លើយ B និង C","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"B+C / ចម្លើយ B និង C"},
+        {n:188,t:'m',q:"1 of all is not the true answer the prevention of Giardiasis includes: / ក្នុងចំណោមទាំងអស់នេះ ចូររក ១ ដែលមិនមែនជាចម្លើយពិតអំពីការបង្ការជំងឺហ្ស៊ីអាឌីយ៉ាស៊ីស៖",o:["Safe drinking water / ទឹកផឹកមានសុវត្ថិភាព","Travellers to endemic areas should avoid eating uncooked foods. / អ្នកធ្វើដំណើរទៅតំបន់រាតត្បាតគួរជៀសវាងញ៉ាំអាហារមិនឆ្អិន","Breast-feeding is not protective / ការបំបៅដោះកូនមិនអាចការពារបាន","Hand washing and hygiene / ការលាងដៃ និងអនាម័យ","Minimizing contact and contamination during sex. / ការកាត់បន្ថយការប៉ះពាល់ និងការប្រឡាក់មេរោគអំឡុងពេលសិច"],a:"Breast-feeding is not protective / ការបំបៅដោះកូនមិនអាចការពារបាន"},
+        {n:189,t:'m',q:"Trichomoniasis vaginalis (ជំងឺទ្រីកូម៉ូណាស): In the world the sexually transmitted infection (STI) with Trichomonas vaginalis infection estimated per year around: / នៅក្នុងពិភពលោក ការឆ្លងតាមផ្លូវភេទដោយមេរោគទ្រីកូម៉ូណាសត្រូវបានគេប៉ាន់ស្មានថាមានករណីថ្មីក្នុងមួយឆ្នាំប្រហែល៖",o:["248 million new cases / ២៤៨ លានករណីថ្មី","248 million new and old cases","200 million new cases","100 million new cases","50 million new cases"],a:"248 million new cases / ២៤៨ លានករណីថ្មី"},
+        {n:190,t:'m',q:"Hote of Trichomonas vaginalis infection include: / ម្ចាស់ផ្ទះនៃការឆ្លងមេរោគទ្រីកូម៉ូណាសរួមមាន៖",o:["Men / បុរស","Women / ស្ត្រី","Animal / សត្វ","A+B / ចម្លើយ A និង B","A+B+C"],a:"A+B / ចម្លើយ A និង B"},
+        {n:191,t:'m',q:"Trichomonas vaginalis resides in the: / មេរោគទ្រីកូម៉ូណាសរស់នៅក្នុង៖",o:["Upper genital female tract / ផ្លូវបន្តពូជផ្នែកខាងលើរបស់ស្ត្រី","Lower genital female tract / ផ្លូវបន្តពូជផ្នែកខាងក្រោមរបស់ស្ត្រី","Male urethra / បំពង់នោមបុរស","Male prostate / ក្រពេញប្រូស្តាតបុរស","B+C+D / ចម្លើយ B, C និង D"],a:"B+C+D / ចម្លើយ B, C និង D"},
+        {n:192,t:'m',q:"Trichomonas vaginalis is transmitted by: / មេរោគទ្រីកូម៉ូណាសត្រូវបានចម្លងតាមរយៈ៖",o:["Indirect contact / ការប៉ះពាល់ដោយប្រយោល","Airborn route / តាមផ្លូវដង្ហើម (ខ្យល់)","Sexual intercourse / ការរួមភេទ","Water and food / ទឹក និងអាហារ","A+B+C+D / ទាំងអស់ខាងលើ"],a:"Sexual intercourse / ការរួមភេទ"},
+        {n:193,t:'m',q:"Risks factors of Trichomonas vaginalis include: / កត្តាហានិភ័យនៃមេរោគទ្រីកូម៉ូណាសរួមមាន៖",o:["Having multiple sexual partners / ការមានដៃគូរួមភេទច្រើន","Sex without a condom / ការរួមភេទដោយមិនប្រើស្រោមអនាម័យ","Prior infection with trichomoniasis / ធ្លាប់ឆ្លងមេរោគទ្រីកូម៉ូណាសពីមុន","A history of other STIs / មានប្រវត្តឆ្លងជំងឺតាមផ្លូវភេទផ្សេងៗ","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:194,t:'m',q:"Incubation period of Trichomonas vaginalis include: / រយៈពេលសម្ងំនៃមេរោគទ្រីកូម៉ូណាសរួមមាន៖",o:["Between 3 to 28 days / ចន្លោះពី ៣ ទៅ ២៨ ថ្ងៃ","Average 7 days / ជាមធ្យម ៧ ថ្ងៃ","May survive in a host for 2+ years / អាចរស់ក្នុងម្ចាស់ផ្ទះបានលើសពី ២ ឆ្នាំ","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:195,t:'m',q:"Symptoms of Trichomonas vaginalisin in women include: / រោគសញ្ញានៃមេរោគទ្រីកូម៉ូណាសចំពោះស្ត្រីរួមមាន៖",o:["Burning sensation after ejaculation / អារម្មណ៍ក្រហាយបន្ទាប់ពីបញ្ចេញទឹកកាម","Unusual penile discharge with a strong odor / ការហូរខ្ទុះលិង្គខុសធម្មតាដែលមានក្លិនខ្លាំង","Tingling inside the penis / អារម្មណ៍ឆៀបៗក្នុងលិង្គ","Discomfort during intercourse / ការមិនស្រណុកក្នុងអំឡុងពេលរួមភេទ","Others / ផ្សេងៗ"],a:"Discomfort during intercourse / ការមិនស្រណុកក្នុងអំឡុងពេលរួមភេទ"},
+        {n:196,t:'m',q:"Symptoms of Trichomonas vaginalis in man include: / រោគសញ្ញានៃមេរោគទ្រីកូម៉ូណាសចំពោះបុរសរួមមាន៖",o:["Blood spotting / ការធ្លាក់ឈាមតិចតួច","Burning sensation after ejaculation / អារម្មណ៍ក្រហាយបន្ទាប់ពីបញ្ចេញទឹកកាម","Abdominal pain / ឈឺពោះ","Genital itching and/or burning / រមាស់ ឬក្រហាយប្រដាប់ភេទ","Discomfort during intercourse / ការមិនស្រណុកក្នុងអំឡុងពេលរួមភេទ"],a:"Burning sensation after ejaculation / អារម្មណ៍ក្រហាយបន្ទាប់ពីបញ្ចេញទឹកកាម"},
+        {n:197,t:'m',q:"Treatment of Trichomonas vaginalis include: / ការព្យាបាលមេរោគទ្រីកូម៉ូណាសរួមមាន៖",o:["Treat the patients et partners at the same time / ព្យាបាលទាំងអ្នកជំងឺ និងដៃគូក្នុងពេលតែមួយ","Local Treatment / ការព្យាបាលនៅនឹងកន្លែង","Fasigyne / ថ្នាំ Fasigyne","Metronidazol / ថ្នាំ Metronidazol","A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C+D / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:198,t:'m',q:"Complications of Trichomonas vaginalis include: / ផលវិបាកនៃមេរោគទ្រីកូម៉ូណាសរួមមាន៖",o:["Risk of developing pneumonia infection / ហានិភ័យនៃការវិវត្តជាជំងឺរលាកសួត","Acute respiratory infection / ការបង្ករោគផ្លូវដង្ហើមស្រួចស្រាវ","Meningitis / រលាកស្រោមខួរ","Appendicitis / រលាកខ្នែងពោះវៀន","Low birth weight / ទារកកើតមកមានទម្ងន់ទាប"],a:"Low birth weight / ទារកកើតមកមានទម្ងន់ទាប"}
+        ];
+
+        let quizDataPart7 = [
+        {n:199,t:'m',q:"Prognosis of Trichomonas vaginalis include: / ការព្យាករណ៍រោគនៃមេរោគទ្រីកូម៉ូណាសរួមមាន៖",o:["The cure rate is 90% if all sexual partners are treated at the same time. / អត្រាជាសះស្បើយគឺ ៩០% បើដៃគូរួមភេទទាំងអស់ត្រូវបានព្យាបាលក្នុងពេលតែមួយ","The prognosis for treated is excellent / ការព្យាករណ៍រោគសម្រាប់អ្នកដែលបានព្យាបាលគឺល្អបំផុត","Any sexual partner is treated, reinfection is likely. / បើមិនព្យាបាលដៃគូទេ នឹងឆ្លងឡើងវិញ","A+B / ចម្លើយ A និង B","B+C"],a:"A+B / ចម្លើយ A និង B"},
+        {n:200,t:'m',q:"Prevention of Trichomonas vaginalis include: / ការបង្ការមេរោគទ្រីកូម៉ូណាសរួមមាន៖",o:["Treatment the patients and partners. / ការព្យាបាលអ្នកជំងឺ និងដៃគូ","Use condoms (male or female) every time you have vaginal or anal sex. / ការប្រើប្រាស់ស្រោមអនាម័យរាល់ពេលរួមភេទ","Sharing sex toys / ការប្រើប្រាស់ឧបករណ៍សិចរួមគ្នា","A+B / ចម្លើយ A និង B","A+B+C / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:201,t:'m',q:"Amebiasis (ជំងឺអាមីប): Amebiasis is a disease caused by a parasite called: / ជំងឺអាមីប គឺជាជំងឺដែលបង្កឡើងដោយប៉ារ៉ាស៊ីតហៅថា៖",o:["Balantidium coli","Entamoeba Histolytica. / បាក់តេរី Entamoeba Histolytica","Fasciolopsis","Trichuris trichiura","Others"],a:"Entamoeba Histolytica. / បាក់តេរី Entamoeba Histolytica"},
+        {n:202,t:'m',q:"Incidence of amebiasis is higher in : / អត្រាកើតមាននៃជំងឺអាមីបគឺខ្ពស់ជាងគេនៅក្នុង៖",o:["Africa country / ប្រទេសអាហ្វ្រិក","Occidental countries / ប្រទេសលោកខាងលិច","Developped countries. / ប្រទេសអភិវឌ្ឍន៍","Developing countries. / ប្រទេសកំពុងអភិវឌ្ឍ","Others"],a:"Developing countries. / ប្រទេសកំពុងអភិវឌ្ឍ"},
+        {n:203,t:'m',q:"Industrialized countries, risk groups of amebiasis include: / ក្នុងប្រទេសឧស្សាហកម្ម ក្រុមហានិភ័យនៃជំងឺអាមីបរួមមាន៖",o:["Travelers to endemic area. / អ្នកធ្វើដំណើរទៅតំបន់រាតត្បាត","Male homosexuals / បុរសស្រឡាញ់ភេទដូចគ្នា","Institutionalized populations / ប្រជាជនដែលរស់ក្នុងស្ថាប័ន (ដូចជាពន្ធនាគារ មណ្ឌលកុមារកំព្រា)","A÷B / ចម្លើយ A និង B","A÷B÷C. / ចម្លើយទាំងអស់ខាងលើ"],a:"A÷B÷C. / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:204,t:'m',q:"Prevalence of amebic infection varies with: / អត្រាប្រេវ៉ាឡង់នៃការឆ្លងមេរោគអាមីបប្រែប្រួលទៅតាម៖",o:["Level of sanitation / កម្រិតអនាម័យ","Higher in tropics and subtropics than in temperate climates. / ខ្ពស់នៅតំបន់ត្រូពិក និងអនុត្រូពិក ជាងតំបន់ត្រជាក់","Lower in tropics and subtropics than in temperate climates. / ទាបនៅតំបន់ត្រូពិក...","A+B. / ចម្លើយ A និង B","B+C"],a:"A+B. / ចម្លើយ A និង B"},
+        {n:205,t:'m',q:"The leading cause of mortality due to parasitic disease in humans with Entamoeba histolytica is the: / មូលហេតុឈានមុខគេនៃមរណភាពដោយសារជំងឺប៉ារ៉ាស៊ីតលើមនុស្សដែលបង្កដោយ E. histolytica គឺស្ថិតនៅលំដាប់ទី៖",o:["First / ទី១","Second. / ទី២","Third / ទី៣","Fourth / ទី៤","Others"],a:"Second. / ទី២"},
+        {n:206,t:'m',q:"Different form of E. histolytica include: / ទម្រង់ផ្សេងៗគ្នានៃ E. histolytica រួមមាន៖",o:["Precyst / ទម្រង់មុនស៊ីស្ត","Cyst / ទម្រង់ស៊ីស្ត","Trophozoite / ទម្រង់លូតលាស់","A+B / ចម្លើយ A និង B","A+B+C. / ចម្លើយ A, B និង C"],a:"A+B+C. / ចម្លើយ A, B និង C"},
+        {n:207,t:'m',q:"Trophozoite form of Entamoeba Histolytica includes: / ទម្រង់ Trophozoite នៃ E. histolytica រួមមាន៖",o:["Oval-shaped / រាងពងក្រពើ","Spherical / រាងមូល","Thin cell membrane / ភ្នាសកោសិកាស្តើង","Single nucleus / មានណ្វៃយ៉ូតែមួយ","A+B+c+D. / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+c+D. / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:208,t:'m',q:"Characteristics the cysts of amebiase include: / លក្ខណៈពិសេសនៃស៊ីស្តអាមីបរួមមាន៖",o:["Mature cysts (spherical, 12–15 µm in diameter) are passed in the feces of an infected human. / ស៊ីស្តចាស់ (រាងមូល, អង្កត់ផ្ចិត ១២-១៥ មីក្រូម៉ែត្រ) ត្រូវបានបញ្ចេញតាមលាមកអ្នកជំងឺ","Cysts (infective), only exist outside the host. / ស៊ីស្ត (ដំណាក់កាលចម្លង) មានវត្តមានតែនៅក្រៅម្ាស់ផ្ទះប៉ុណ្ណោះ","Non-motile and surrounded by a wall that includes chitin to help survive the acid in the stomach. / មិនអាចផ្លាស់ទីបាន និងព័ទ្ធជុំវិញដោយភ្នាសដែលមានជាតិឈីទីន ដើម្បីជួយឱ្យរស់ក្នុងអាស៊ីតក្រពះ","A+B / ចម្លើយ A និង B","A+B+C. / ចម្លើយ A, B និង C"],a:"A+B+C. / ចម្លើយ A, B និង C"},
+        {n:209,t:'m',q:"Hote the parasite of amebiasis include: / ម្ាស់ផ្ទះនៃប៉ារ៉ាស៊ីតអាមីបរួមមាន៖",o:["Humans. / មនុស្ស","Soil / ដី","Water / ទឹក","A+B","A+B+C"],a:"Humans. / មនុស្ស"},
+        {n:210,t:'m',q:"The lifecycle of Amebiasis include: / វដ្តជីវិតនៃជំងឺអាមីបរួមមាន៖",o:["Complex / ស្មុគស្មាញ","Very simple. / សាមញ្ញបំផុត","Sometime complex and sometime simple. / ជួនកាលស្មុគស្មាញ...","Depend the immunities of the individuals / អាស្រ័យលើភាពស៊ាំរបស់បុគ្គល","All of above / ទាំងអស់ខាងលើ"],a:"Very simple. / សាមញ្ញបំផុត"},
+        {n:211,t:'m',q:"Risk factors of Amebiasis include: / កត្តាហានិភ័យនៃជំងឺអាមីបរួមមាន៖",o:["People who live in developing countries / មនុស្សដែលរស់ក្នុងប្រទេសកំពុងអភិវឌ្ឍ","Although anyone can have this disease / ទោះបីជាអ្នកណាក៏អាចកើតជំងឺនេះបាន","Poor sanitary conditions / លក្ខខណ្ឌអនាម័យខ្សោយ","Men who have sex with men / បុរសដែលមានទំនាក់ទំនងផ្លូវភេទជាមួយបុរស","A+B+C+D. / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C+D. / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:212,t:'m',q:"Transmission of amebiasis include: / ការចម្លងរោគនៃជំងឺអាមីបរួមមាន៖",o:["Food or drink contaminated with feces containing the E.his cyst. / អាហារ ឬទឹកដែលប្រឡាក់លាមកមានផ្ទុកស៊ីស្តអាមីប","Veneral transmission among homosexual males ( oral-anal). / ការចម្លងតាមផ្លូវភេទក្នុងចំណោមបុរសស្រឡាញ់ភេទដូចគ្នា (តាមមាត់-រន្ធគូថ)","Direct contact of person to person ( fecal-oral). / ការប៉ះផ្ទាល់ពីមនុស្សម្នាក់ទៅមនុស្សម្នាក់ (លាមក-មាត់)","Use of human feces (night soil) for soil fertilizer / ការប្រើលាមកមនុស្សធ្វើជាជីកសិកម្ម","A+B+C+D. / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C+D. / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:213,t:'m',q:"Mild symptoms of amebiasis include: / រោគសញ្ញាស្រាលនៃជំងឺអាមីបរួមមាន៖",o:["Abdominal tenderness / ការឈឺពោះនៅពេលស្ទាប","Diarrhea or dysentery. / ការរាក ឬរាគមួល","Vomiting / ក្អួត","Bloody stools 10 to 20 stools per day / បត់ជើងធំមានឈាម ១០ ទៅ ២០ ដងក្នុងមួយថ្ងៃ","Fever / គ្រុនក្តៅ"],a:"Diarrhea or dysentery. / ការរាក ឬរាគមួល"},
+        {n:214,t:'m',q:"Severe symptoms of amebiasis include: / រោគសញ្ញាធ្ងន់ធ្ងរនៃជំងឺអាមីបរួមមាន៖",o:["Diarrhea or dysentery / ការរាក ឬរាគមួល","Bloody stools 10 to 20 stools per day. / បត់ជើងធំមានឈាម ១០ ទៅ ២០ ដងក្នុងមួយថ្ងៃ","Weight loss / ការស្រកទម្ងន់","Cramping / ការរមួលពោះ","Chronic fatigue / អស់កម្លាំងរ៉ាំរ៉ៃ"],a:"Bloody stools 10 to 20 stools per day. / បត់ជើងធំមានឈាម ១០ ទៅ ២០ ដងក្នុងមួយថ្ងៃ"},
+        {n:215,t:'m',q:"Diagnosis of amebiasis based on : / ការធ្វើរោគវិនិច្ឆ័យនៃជំងឺអាមីបផ្អែកលើ៖",o:["Stool examination / ការពិនិត្យលាមក","Antigen detection (ELISA assays) / ការស្វែងរកអង់ទីហ្សែនតាម ELISA","Antibody detection (Indirect hemagglutination) / ការស្វែងរកអង់ទីករ","A+B / ចម្លើយ A និង B","A+B+C. / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C. / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:216,t:'m',q:"Differential diagnosis of amebiasis include: / ការធ្វើរោគវិនិច្ឆ័យបែងចែកនៃជំងឺអាមីបរួមមាន៖",o:["Pneumonia / រលាកសួត","Abdominal Abscess / បូសក្នុងពោះ","Abdominal perforation / ការធ្លាយពោះ","A+B / ចម្លើយ A និង B","A+B+C. / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C. / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:217,t:'m',q:"Treatment intestinal amebiasis with: / ការព្យាបាលជំងឺអាមីបក្នុងពោះវៀនជាមួយ៖",o:["Emetine hydrochloride","Metronidazole / ថ្នាំ Metronidazole","Chloroquine / ថ្នាំ Chloroquine","A+B / ចម្លើយ A និង B","A+B+C. / ចម្លើយទាំងអស់ខាងលើ"],a:"Metronidazole / ថ្នាំ Metronidazole"},
+        {n:218,t:'m',q:"Treatment extra intestinal amebiasis with: / ការព្យាបាលជំងឺអាមីបក្រៅពោះវៀនជាមួយ៖",o:["Metronidazole / ថ្នាំ Metronidazole","Dehydroemetine","Cephalosporine","A+B. / ចម្លើយ A និង B","A+B+C"],a:"A+B. / ចម្លើយ A និង B"},
+        {n:219,t:'m',q:"Complications of amebiasis include: / ផលវិបាកនៃជំងឺអាមីបរួមមាន៖",o:["Appendicitis / រលាកខ្នែងពោះវៀន","Liver abscess. / បូសថ្លើម","Meningitis / រលាកស្រោមខួរ","Encephalitis / រលាកខួរក្បាល","A+B+C+D / ទាំងអស់ខាងលើ"],a:"Liver abscess. / បូសថ្លើម"},
+        {n:220,t:'m',q:"Prognosis of amebiasis include: / ការព្យាករណ៍រោគនៃជំងឺអាមីបរួមមាន៖",o:["Untreated invasive amoebiasis is frequently good. / ជំងឺអាមីបដែលមិនបានព្យាបាលជាធម្មតាគឺល្អ","Relapse possible / អាចរើឡើងវិញបាន","With treatment improvement usually occurs with a few days. / ជាមួយនឹងការព្យាបាល អាការៈប្រសើរឡើងក្នុងរយៈពេលពីរបីថ្ងៃ","A+B / ចម្លើយ A និង B","B+C. / ចម្លើយ B និង C"],a:"B+C. / ចម្លើយ B និង C"},
+        {n:221,t:'m',q:"Prevention of amebiasis include: / ការបង្ការជំងឺអាមីបរួមមាន៖",o:["Drink purified water. / ការផឹកទឹកស្អាត/ទឹកចម្រោះ","Eat unpeeled fruit. / ញ៉ាំផ្លែឈើទាំងសម្បក","Eat uncooked vegetables / ញ៉ាំបន្លែមិនឆ្អិន","Drink unpurified water / ផឹកទឹកមិនស្អាត","A+B+C"],a:"Drink purified water. / ការផឹកទឹកស្អាត/ទឹកចម្រោះ"},
+        {n:222,t:'m',q:"Balantidiasis (ជំងឺបាឡង់ទីឌីយ៉ាស៊ីស): Balantidiasis is a disease caused by the parasite include: / ជំងឺបាឡង់ទីឌីយ៉ាស៊ីស គឺជាជំងឺដែលបង្កឡើងដោយប៉ារ៉ាស៊ីត៖",o:["Schistosoma / ព្រូនឈាម","Fasciolopsis / ព្រូនសំប៉ែតពោះវៀន","Balantidium coli. / ប៉ារ៉ាស៊ីត Balantidium coli","Onchocerca volvulus","Echinococcus granulosus / ព្រូនតេនញ៉ាឆ្កែ"],a:"Balantidium coli. / ប៉ារ៉ាស៊ីត Balantidium coli"},
+        {n:223,t:'m',q:"Trophozoite formes of Balantidium coli include: / ទម្រង់ Trophozoite (លូតលាស់) នៃ B. coli រួមមាន៖",o:["50-130 µm long / ប្រវែង ៥០-១៣០ មីក្រូម៉ែត្រ","Covered in cilia / គ្របដណ្តប់ដោយរោមញ័រ (cilia)","Micro nuclei and macro nuclei / មានណ្វៃយ៉ូតូច និងណ្វៃយ៉ូធំ","A+B / ចម្លើយ A និង B","A+B+C. / ចម្លើយ A, B និង C"],a:"A+B+C. / ចម្លើយ A, B និង C"},
+        {n:224,t:'m',q:"Cyst forms of Balantidium coli include: / ទម្រង់ស៊ីស្ត (ស៊ីស្ត) នៃ B. coli រួមមាន៖",o:["Reproductive / ការបន្តពូជ","Not infective / មិនមែនជាដំណាក់កាលចម្លង","4-6 µm across","Only macronucleus. / មានតែណ្វៃយ៉ូធំ (macronucleus)","A+B+C+D / ទាំងអស់ខាងលើ"],a:"Only macronucleus. / មានតែណ្វៃយ៉ូធំ (macronucleus)"},
+        {n:225,t:'m',q:"Host of balantidium coli parasite include: / ម្ាស់ផ្ទះនៃប៉ារ៉ាស៊ីត B. coli រួមមាន៖",o:["Human / មនុស្ស","Dogs / ឆ្កែ","Pigs / ជ្រូក","Monkeys / ស្វា","A+B+C+D. / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C+D. / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:226,t:'m',q:"Life cycle of balantidium coli parasite include: / វដ្តជីវិតនៃប៉ារ៉ាស៊ីត B. coli រួមមាន៖",o:["Pig accidental host / ជ្រូកជាម្ចាស់ផ្ទះដោយចៃដន្យ","Route : Ingestion / ផ្លូវចម្លង៖ ការលេបចូល","Reproduction : Only sexual / ការបន្តពូជ៖ មានតែបែបភេទ","A+B. / ចម្លើយ A និង B","A+B+C"],a:"A+B. / ចម្លើយ A និង B"},
+        {n:227,t:'m',q:"Causes of balantidiasis include: / មូលហេតុនៃជំងឺបាឡង់ទីឌីយ៉ាស៊ីសរួមមាន៖",o:["By infection called balantidiasis / ដោយការឆ្លងមេរោគបាឡង់ទីឌីយ៉ាស៊ីស","Parasite passed directly to humans by contact with pig feces / ប៉ារ៉ាស៊ីតចម្លងផ្ទាល់ដល់មនុស្សតាមការប៉ះពាល់លាមកជ្រូក","Indirectly by drinking contaminated water. / ចម្លងដោយប្រយោលតាមរយៈការផឹកទឹកដែលមានមេរោគ","A+B / ចម្លើយ A និង B","A+B+C. / ចម្លើយ A, B និង C"],a:"A+B+C. / ចម្លើយ A, B និង C"},
+        {n:228,t:'m',q:"Risk factors of balantidiasis include: / កត្តាហានិភ័យនៃជំងឺបាឡង់ទីឌីយ៉ាស៊ីសរួមមាន៖",o:["Handling fertilizer contaminated with pig excrement, / ការប៉ះពាល់ជីដែលប្រឡាក់ដោយលាមកជ្រូក","Poor nutrition, alcoholism, and immuno-suppression / អាហារូបត្ថម្ភខ្សោយ, ការញៀនស្រា និងការចុះខ្សោយភាពស៊ាំ","Living in areas where the water supply may be not contaminated by the excrement of animals. / រស់នៅក្នុងតំបន់ដែលប្រភពទឹកមិនមានប្រឡាក់លាមកសត្វ","A+B. / ចម្លើយ A និង B","A+B+C"],a:"A+B. / ចម្លើយ A និង B"},
+        {n:229,t:'m',q:"Incubation period of balantidiasis include: / រយៈពេលសម្ងំនៃជំងឺបាឡង់ទីឌីយ៉ាស៊ីសរួមមាន៖",o:["Depends on the infective dose and the health of the patient. . / អាស្រ័យលើកម្រិតមេរោគដែលចូល និងសុខភាពរបស់អ្នកជំងឺ","Not depends on the infective dose and the health of the patient / មិនអាស្រ័យលើ...","10-15 days / ១០-១៥ ថ្ងៃ","5-7 days / ៥-៧ ថ្ងៃ","A+C"],a:"Depends on the infective dose and the health of the patient. . / អាស្រ័យលើកម្រិតមេរោគដែលចូល និងសុខភាពរបស់អ្នកជំងឺ"},
+        {n:230,t:'m',q:"Sign and symptoms of balantidiasis include: / សញ្ញា និងរោគសញ្ញានៃជំងឺបាឡង់ទីឌីយ៉ាស៊ីសរួមមាន៖",o:["Diarrhea / ការរាក","Colitis / រលាកពោះវៀនធំ","Ulceration to gut wall / ការកើតដំបៅនៅជញ្ជាំងពោះវៀន","Dysentery / រាគមួល","A+B+C+D. / ចម្លើយទាំងអស់ខាងលើ"],a:"A+B+C+D. / ចម្លើយទាំងអស់ខាងលើ"},
+        {n:231,t:'m',q:"Diagnosis of balantidiasis include: / ការធ្វើរោគវិនិច្ឆ័យនៃជំងឺបាឡង់ទីឌីយ៉ាស៊ីសរួមមាន៖",o:["Biopsy / ការច្រឹបសាច់ពិនិត្យ","Examination of patient’s stool. / ការពិនិត្យលាមកអ្នកជំងឺ","Sigmoid scope. / ការឆ្លុះពោះវៀនធំផ្នែកស៊ីកម៉ូអ៊ីត","A+B / ចម្លើយ A និង B","A+B+C. / ចម្លើយទាំងអស់ខាងលើ"],a:"Examination of patient’s stool. / ការពិនិត្យលាមកអ្នកជំងឺ"},
+        {n:232,t:'m',q:"Drugs are commonly used and administered for treatment of balantidiasis include: / ថ្នាំដែលប្រើជាទូទៅសម្រាប់ព្យាបាលជំងឺបាឡង់ទីឌីយ៉ាស៊ីសរួមមាន៖",o:["Rifampicine / ថ្នាំ Rifampicine","Mebendazol / ថ្នាំ Mebendazol","Tetracycline. / ថ្នាំ Tetracycline","Albendazol / ថ្នាំ Albendazol","Chloramphenicol / ថ្នាំ Chloramphenicol"],a:"Tetracycline. / ថ្នាំ Tetracycline"},
+        {n:233,t:'m',q:"Complications of balantidiasis include: / ផលវិបាកនៃជំងឺបាឡង់ទីឌីយ៉ាស៊ីសរួមមាន៖",o:["Meningitis / រលាកស្រោមខួរ","Intestinal perforation. / ការធ្លាយពោះវៀន","Encephalitis / រលាកខួរក្បាល","Urinary Infection / ការបង្ករោគផ្លូវទឹកនោម","Pneumonia / រលាកសួត"],a:"Intestinal perforation. / ការធ្លាយពោះវៀន"},
+        {n:234,t:'m',q:"Prognosis of balantidiasis include: / ការព្យាករណ៍រោគនៃជំងឺបាឡង់ទីឌីយ៉ាស៊ីសរួមមាន៖",o:["Not dependent on the patient's overall health / មិនអាស្រ័យលើសុខភាពទូទៅរបស់អ្នកជំងឺ","Severely infected patients occasionally die as a result of a tear in the intestinal Wall consequent loss of blood. / អ្នកជំងឺដែលឆ្លងខ្លាំងជួនកាលស្លាប់ដោយសារការដាច់រហែកជញ្ជាំងពោះវៀន និងការបាត់បង់ឈាម","Most patients with balantidiasis is good if treated in time with appropriate antibiotics. / អ្នកជំងឺភាគច្រើនគឺល្អ បើបានព្យាបាលទាន់ពេលជាមួយថ្នាំផ្សះត្រឹមត្រូវ","A+B / ចម្លើយ A និង B","B+C. / ចម្លើយ B និង C"],a:"B+C. / ចម្លើយ B និង C"},
+        {n:235,t:'m',q:"Control and prevention of balantidiasis include: / ការគ្រប់គ្រង និងការបង្ការជំងឺបាឡង់ទីឌីយ៉ាស៊ីសរួមមាន៖",o:["Persons walking boot over non contaminated soil / មនុស្សដើរពាក់ស្បែកជើងវែងលើដីគ្មានមេរោគ","Wearing covered footwear in areas where the disease is endemic. / ការពាក់ស្បែកជើងជិតៗនៅក្នុងតំបន់ដែលមានជំងឺរាតត្បាត","Prevention and control sanitary disposal of human and pigs feces. / ការបង្ការ និងការគ្រប់គ្រងការបោះចោលលាមកមនុស្ស និងជ្រូកតាមលក្ខណៈអនាម័យ","A+C / ចម្លើយ A និង C","B+C / ចម្លើយ B និង C"],a:"Prevention and control sanitary disposal of human and pigs feces. / ការបង្ការ និងការគ្រប់គ្រងការបោះចោលលាមកមនុស្ស និងជ្រូកតាមលក្ខណៈអនាម័យ"}
+        ];
+
+        let quizData;
+        let currentPart = 1;
+        let quizState = {};
+
+        const correctSynth = new Tone.Synth().toDestination();
+        const incorrectSynth = new Tone.Synth().toDestination();
+        let audioStarted = false;
+
+        const part1Btn = document.getElementById('part1-btn');
+        const part2Btn = document.getElementById('part2-btn');
+        const part3Btn = document.getElementById('part3-btn');
+        const part4Btn = document.getElementById('part4-btn');
+        const part5Btn = document.getElementById('part5-btn');
+        const part6Btn = document.getElementById('part6-btn');
+        const part7Btn = document.getElementById('part7-btn');
+        const quizView = document.getElementById('quiz-view');
+        const editView = document.getElementById('edit-view');
+        const practiceSheetBtn = document.getElementById('practice-sheet-btn');
+        const practiceSheetView = document.getElementById('practice-sheet-view');
+        const showAllBtn = document.getElementById('show-all-btn');
+        const allQuestionsView = document.getElementById('all-questions-view');
+        const editQuizBtn = document.getElementById('edit-quiz-btn');
+        const applyPreviewBtn = document.getElementById('apply-preview-btn');
+        const generateSaveCodeBtn = document.getElementById('generate-save-code-btn');
+        const cancelEditBtn = document.getElementById('cancel-edit-btn');
+        const addQuestionBtn = document.getElementById('add-question-btn');
+        const editQuestionsContainer = document.getElementById('edit-questions-container');
+        const editQuestionNavArea = document.getElementById('edit-question-navigation');
+        const exportArea = document.getElementById('export-area');
+        const exportOutput = document.getElementById('export-output');
+        const copyFeedbackEl = document.getElementById('copy-feedback');
+
+        const mainScoreTextEl = document.getElementById('main-score-text');
+        const questionNavArea = document.getElementById('question-navigation');
+        const questionArea = document.getElementById('question-area');
+        const questionNumberEl = document.getElementById('question-number');
+        const questionTextEl = document.getElementById('question-text');
+        const answerArea = document.getElementById('answer-area');
+        const feedbackArea = document.getElementById('feedback-area');
+        const nextBtn = document.getElementById('next-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const redoBtn = document.getElementById('redo-btn');
+        const redoPartBtn = document.getElementById('redo-part-btn');
+        const resultsArea = document.getElementById('results-area');
+        const resultsScoreEl = document.getElementById('results-score');
+        const summaryEl = document.getElementById('summary');
+        const restartBtn = document.getElementById('restart-btn');
+
+        let isAnswered = false;
+
+        async function startAudio() {
+            if (!audioStarted) {
+                await Tone.start();
+                audioStarted = true;
+            }
+        }
+        
+        function switchPart(part) {
+            currentPart = part;
+            const buttons = [part1Btn, part2Btn, part3Btn, part4Btn, part5Btn, part6Btn, part7Btn];
+            buttons.forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white');
+                btn.classList.add('bg-white', 'text-gray-900');
+            });
+            
+            if (part === 1) { quizData = quizDataPart1; part1Btn.classList.add('bg-indigo-600', 'text-white'); }
+            else if (part === 2) { quizData = quizDataPart2; part2Btn.classList.add('bg-indigo-600', 'text-white'); }
+            else if (part === 3) { quizData = quizDataPart3; part3Btn.classList.add('bg-indigo-600', 'text-white'); }
+            else if (part === 4) { quizData = quizDataPart4; part4Btn.classList.add('bg-indigo-600', 'text-white'); }
+            else if (part === 5) { quizData = quizDataPart5; part5Btn.classList.add('bg-indigo-600', 'text-white'); }
+            else if (part === 6) { quizData = quizDataPart6; part6Btn.classList.add('bg-indigo-600', 'text-white'); }
+            else { quizData = quizDataPart7; part7Btn.classList.add('bg-indigo-600', 'text-white'); }
+            
+            document.getElementById('quiz-subtitle').textContent = `Subject: Microbiology ( ${quizData.length} questions)`;
+            loadQuizView();
+        }
+
+        function updateScoreText() {
+            mainScoreTextEl.innerHTML = `Score: ${quizState[currentPart].score} / ${quizData.length}`;
+        }
+
+        function startQuiz() { initializeQuiz(); }
+        
+        function initializeQuiz() {
+            quizState = {
+                1: { userAnswers: [], score: 0, currentQuestionIndex: 0 },
+                2: { userAnswers: [], score: 0, currentQuestionIndex: 0 },
+                3: { userAnswers: [], score: 0, currentQuestionIndex: 0 },
+                4: { userAnswers: [], score: 0, currentQuestionIndex: 0 },
+                5: { userAnswers: [], score: 0, currentQuestionIndex: 0 },
+                6: { userAnswers: [], score: 0, currentQuestionIndex: 0 },
+                7: { userAnswers: [], score: 0, currentQuestionIndex: 0 }
+            };
+            currentPart = 1;
+            switchPart(1); 
+        }
+        
+        function loadQuizView() {
+            quizView.classList.remove('hidden');
+            editView.classList.add('hidden');
+            practiceSheetView.classList.add('hidden');
+            allQuestionsView.classList.add('hidden');
+            questionNavArea.classList.remove('hidden');
+            questionArea.classList.remove('hidden');
+            answerArea.classList.remove('hidden');
+            resultsArea.classList.add('hidden');
+            renderQuestionButtons();
+            showQuestion();
+            updateScoreText();
+        }
+
+        function renderQuestionButtons() {
+            questionNavArea.innerHTML = '';
+            quizData.forEach((question, index) => {
+                const button = document.createElement('button');
+                button.textContent = question.n;
+                button.classList.add('question-nav-btn', 'border-2', 'border-gray-300', 'rounded-md');
+                button.addEventListener('click', () => {
+                    quizState[currentPart].currentQuestionIndex = index;
+                    showQuestion();
+                });
+                questionNavArea.appendChild(button);
+            });
+        }
+        
+        function updateQuestionButtonStyles() {
+            const buttons = Array.from(questionNavArea.children);
+            buttons.forEach((button, index) => {
+                button.classList.remove('active', 'answered-correct', 'answered-incorrect');
+                if (quizState[currentPart].userAnswers[index]) {
+                    if(quizState[currentPart].userAnswers[index].isCorrect) button.classList.add('answered-correct');
+                    else button.classList.add('answered-incorrect');
+                }
+            });
+            const currentQuestionIndex = quizState[currentPart].currentQuestionIndex;
+            if(buttons[currentQuestionIndex]) buttons[currentQuestionIndex].classList.add('active');
+        }
+
+        function showQuestion() {
+            resetState();
+            if (quizData.length === 0) {
+                questionTextEl.innerHTML = "No questions in this part.";
+                questionNavArea.innerHTML = '';
+                answerArea.innerHTML = '';
+                nextBtn.classList.add('hidden');
+                prevBtn.classList.add('hidden');
+                questionNumberEl.innerHTML = `Question 0/0`;
+                return;
+            }
+            const currentQuestionIndex = quizState[currentPart].currentQuestionIndex;
+            const userAnswers = quizState[currentPart].userAnswers;
+            const currentQuestion = quizData[currentQuestionIndex];
+            isAnswered = userAnswers[currentQuestionIndex] !== undefined;
+
+            if (isAnswered) redoBtn.classList.remove('hidden');
+
+            questionNumberEl.innerHTML = `Question ${currentQuestion.n}/${quizData.length}`;
+            questionTextEl.innerHTML = `${currentQuestion.q}`;
+            
+            if (currentQuestion.t === 'm') {
+                answerArea.className = 'grid grid-cols-1 md:grid-cols-2 gap-4';
+                currentQuestion.o.forEach((optionEn) => {
+                    const button = document.createElement('button');
+                    button.innerHTML = `<span>${optionEn}</span>`;
+                    button.classList.add('option-btn', 'w-full', 'p-4', 'border-2', 'border-gray-300', 'rounded-lg', 'text-left', 'hover:bg-gray-100');
+                    button.addEventListener('click', () => selectAnswer(button, optionEn, currentQuestionIndex, answerArea, feedbackArea));
+
+                    if(isAnswered) {
+                        button.disabled = true;
+                        const userAnswerData = userAnswers[currentQuestionIndex];
+                        const correctAnswerEn = currentQuestion.a;
+                        if (optionEn.trim() === correctAnswerEn.trim()) button.classList.add('correct');
+                        if (optionEn.trim() === userAnswerData.answer.trim() && !userAnswerData.isCorrect) button.classList.add('incorrect');
+                    }
+                    answerArea.appendChild(button);
+                });
+            } else if (currentQuestion.t === 'f') {
+                answerArea.className = 'flex flex-col items-center gap-4 mt-4';
+                const input = document.createElement('input');
+                input.type = 'text';
+                input.id = 'fill-in-input';
+                input.className = 'w-full max-w-lg p-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500';
+                input.placeholder = 'Type your answer here...';
+
+                const submitBtn = document.createElement('button');
+                submitBtn.textContent = 'Submit Answer';
+                submitBtn.className = 'bg-indigo-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-indigo-600 transition-colors duration-300 shadow-md';
+                submitBtn.addEventListener('click', () => checkFillInAnswer(input, currentQuestionIndex, answerArea, feedbackArea));
+
+                answerArea.appendChild(input);
+                answerArea.appendChild(submitBtn);
+
+                if (isAnswered) {
+                    const userAnswerData = userAnswers[currentQuestionIndex];
+                    input.value = userAnswerData.answer;
+                    input.disabled = true;
+                    submitBtn.disabled = true;
+                    input.classList.add(userAnswerData.isCorrect ? 'correct' : 'incorrect');
+                    if (!userAnswerData.isCorrect) {
+                        feedbackArea.innerHTML = `Wrong! The correct answer is: ${currentQuestion.a}`;
+                        feedbackArea.className = 'mt-2 text-center text-md font-medium text-red-600';
+                    } else {
+                         feedbackArea.innerHTML = `Correct!`;
+                         feedbackArea.className = 'mt-2 text-center text-md font-medium text-green-600';
+                    }
+                }
+            }
+            updateQuestionButtonStyles();
+            updateButtonVisibility();
+        }
+        
+        function resetState() {
+            feedbackArea.textContent = '';
+            answerArea.innerHTML = '';
+            redoBtn.classList.add('hidden');
+        }
+
+        function updateButtonVisibility() {
+            const currentQuestionIndex = quizState[currentPart].currentQuestionIndex;
+            prevBtn.classList.toggle('hidden', currentQuestionIndex === 0);
+            const allAnswered = quizState[currentPart].userAnswers.filter(Boolean).length === quizData.length;
+            nextBtn.classList.toggle('hidden', allAnswered);
+            if (currentQuestionIndex === quizData.length - 1 || allAnswered) {
+                 nextBtn.innerHTML = `<span class="font-semibold">Show Results</span>`;
+            } else {
+                 nextBtn.innerHTML = `<span class="font-semibold">Next Question</span>`;
+            }
+        }
+        
+        async function checkFillInAnswer(inputElement, questionIndex, container, feedbackEl) {
+             await startAudio();
+            if (quizState[currentPart].userAnswers[questionIndex]) return;
+
+            const userAnswer = inputElement.value;
+            const currentQuestion = quizData[questionIndex];
+            const isCorrect = userAnswer.trim().toLowerCase() === currentQuestion.a.trim().toLowerCase();
+
+            inputElement.disabled = true;
+            container.querySelector('button').disabled = true;
+
+            if (isCorrect) {
+                quizState[currentPart].score++;
+                correctSynth.triggerAttackRelease("C5", "8n", Tone.now());
+                inputElement.classList.add('correct');
+                 if (feedbackEl) {
+                    feedbackEl.innerHTML = `Correct!`;
+                    feedbackEl.className = 'mt-2 text-center text-md font-medium text-green-600 practice-feedback';
+                }
+            } else {
+                const now = Tone.now();
+                incorrectSynth.triggerAttackRelease("G3", "16n", now);
+                incorrectSynth.triggerAttackRelease("F#3", "8n", now + 0.1);
+                inputElement.classList.add('incorrect');
+                 if (feedbackEl) {
+                    feedbackEl.innerHTML = `Wrong! The correct answer is: <strong>${currentQuestion.a}</strong>`;
+                    feedbackEl.className = 'mt-2 text-center text-md font-medium text-red-600 practice-feedback';
+                }
+            }
+
+            quizState[currentPart].userAnswers[questionIndex] = { isCorrect, answer: userAnswer };
+            
+            if (!practiceSheetView.classList.contains('hidden')) {
+                const practiceRedoBtn = document.getElementById(`ps-redo-btn-${questionIndex}`);
+                if (practiceRedoBtn) practiceRedoBtn.classList.remove('hidden');
+            } else {
+                redoBtn.classList.remove('hidden');
+            }
+
+            updateScoreText();
+            updateQuestionButtonStyles();
+            updateButtonVisibility();
+        }
+
+
+        async function selectAnswer(button, selectedOptionEn, questionIndex, container, feedbackEl) {
+            await startAudio();
+            if (quizState[currentPart].userAnswers[questionIndex]) return;
+            
+            const allButtons = container.querySelectorAll('button');
+            allButtons.forEach(btn => { btn.disabled = true; });
+
+            const currentQuestion = quizData[questionIndex];
+            const isCorrect = selectedOptionEn.trim() === currentQuestion.a.trim();
+            
+            if (isCorrect) {
+                quizState[currentPart].score++;
+                correctSynth.triggerAttackRelease("C5", "8n", Tone.now());
+                button.classList.add('correct');
+                if (feedbackEl) {
+                    feedbackEl.innerHTML = `Correct!`;
+                    feedbackEl.className = 'mt-2 text-center text-md font-medium text-green-600 practice-feedback';
+                }
+            } else {
+                const now = Tone.now();
+                incorrectSynth.triggerAttackRelease("G3", "16n", now);
+                incorrectSynth.triggerAttackRelease("F#3", "8n", now + 0.1);
+                button.classList.add('incorrect');
+                 if (feedbackEl) {
+                    feedbackEl.innerHTML = `Wrong! The correct answer is: ${currentQuestion.a}`;
+                    feedbackEl.className = 'mt-2 text-center text-md font-medium text-red-600 practice-feedback';
+                }
+                allButtons.forEach(btn => {
+                    if (btn.children[0].textContent.trim() === currentQuestion.a.trim()) {
+                        btn.classList.add('correct');
+                    }
+                });
+            }
+            
+            quizState[currentPart].userAnswers[questionIndex] = { isCorrect, answer: selectedOptionEn };
+
+            if (!practiceSheetView.classList.contains('hidden')) {
+                const practiceRedoBtn = document.getElementById(`ps-redo-btn-${questionIndex}`);
+                if (practiceRedoBtn) practiceRedoBtn.classList.remove('hidden');
+            } else {
+                redoBtn.classList.remove('hidden');
+            }
+
+            updateScoreText();
+            updateQuestionButtonStyles();
+            updateButtonVisibility();
+        }
+        
+        function togglePracticeSheetView() {
+            quizView.classList.toggle('hidden');
+            practiceSheetView.classList.toggle('hidden');
+            allQuestionsView.classList.add('hidden');
+
+            if (!practiceSheetView.classList.contains('hidden')) {
+                renderPracticeSheet();
+                practiceSheetBtn.textContent = 'Back to Quiz';
+            } else {
+                practiceSheetBtn.textContent = 'Practice Sheet';
+                loadQuizView();
+            }
+        }
+
+        function toggleAllQuestionsView() {
+            quizView.classList.toggle('hidden');
+            allQuestionsView.classList.toggle('hidden');
+            practiceSheetView.classList.add('hidden');
+
+            if (!allQuestionsView.classList.contains('hidden')) {
+                renderAllQuestions();
+                showAllBtn.textContent = 'Back to Quiz';
+            } else {
+                showAllBtn.textContent = 'Show Answers';
+            }
+        }
+
+        function renderAllQuestions() {
+            allQuestionsView.innerHTML = '';
+            const title = document.createElement('h2');
+            title.className = 'text-3xl font-bold text-center mb-6 text-gray-800';
+            title.textContent = `All Questions & Answers - Part ${currentPart}`;
+            allQuestionsView.appendChild(title);
+
+            quizData.forEach(q => {
+                const questionDiv = document.createElement('div');
+                questionDiv.className = 'mb-6 p-4 border rounded-lg bg-gray-50';
+                let contentHTML = `<p class="font-bold text-lg mb-2">${q.n}. ${q.q}</p>`;
+
+                if (q.t === 'm') {
+                    contentHTML += '<ul class="list-disc list-inside space-y-1">';
+                    q.o.forEach(option => {
+                        const isCorrect = option.trim() === q.a.trim();
+                        contentHTML += `<li class="${isCorrect ? 'text-green-700 font-semibold' : 'text-gray-700'}">${option}${isCorrect ? ' &check;' : ''}</li>`;
+                    });
+                    contentHTML += '</ul>';
+                } else if (q.t === 'f') {
+                     contentHTML += `<p class="text-green-700 font-semibold">Answer: ${q.a}</p>`;
+                }
+                questionDiv.innerHTML = contentHTML;
+                allQuestionsView.appendChild(questionDiv);
+            });
+            
+            const backBtn = document.createElement('button');
+            backBtn.className = 'mt-8 bg-indigo-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-indigo-700 transition-colors duration-300 shadow-lg block mx-auto';
+            backBtn.innerHTML = '<span class="font-semibold">Back to Quiz</span>';
+            backBtn.addEventListener('click', toggleAllQuestionsView);
+            allQuestionsView.appendChild(backBtn);
+        }
+
+        function renderPracticeSheet() {
+            practiceSheetView.innerHTML = ''; 
+            const title = document.createElement('h2');
+            title.className = 'text-3xl font-bold text-center mb-6 text-gray-800';
+            title.textContent = `Practice Sheet - Part ${currentPart}`;
+            practiceSheetView.appendChild(title);
+
+            quizData.forEach((q, index) => {
+                const questionDiv = document.createElement('div');
+                questionDiv.id = `ps-question-${index}`;
+                questionDiv.className = 'mb-6 p-4 border rounded-lg bg-gray-50';
+                
+                const questionHeader = document.createElement('div');
+                questionHeader.className = 'flex justify-between items-start';
+                
+                const questionTitle = document.createElement('p');
+                questionTitle.className = 'font-bold text-lg mb-2 flex-grow';
+                questionTitle.innerHTML = `${q.n}. ${q.q}`;
+                
+                const redoBtn = document.createElement('button');
+                redoBtn.id = `ps-redo-btn-${index}`;
+                redoBtn.textContent = 'Redo';
+                redoBtn.className = 'hidden bg-yellow-500 text-white font-bold py-1 px-4 rounded-lg hover:bg-yellow-600 text-sm';
+                redoBtn.addEventListener('click', () => redoPracticeSheetQuestion(index));
+                
+                questionHeader.appendChild(questionTitle);
+                questionHeader.appendChild(redoBtn);
+
+                const answersContainer = document.createElement('div');
+                const feedbackEl = document.createElement('div');
+                feedbackEl.className = 'practice-feedback';
+
+                questionDiv.appendChild(questionHeader);
+
+                if (q.t === 'm') {
+                    answersContainer.className = 'grid grid-cols-1 md:grid-cols-2 gap-3 mt-4';
+                    q.o.forEach(optionEn => {
+                        const button = document.createElement('button');
+                        button.innerHTML = `<span>${optionEn}</span>`;
+                        button.className = 'option-btn w-full p-3 border-2 border-gray-300 rounded-lg text-left hover:bg-gray-100';
+                        button.addEventListener('click', () => selectAnswer(button, optionEn, index, answersContainer, feedbackEl));
+                        answersContainer.appendChild(button);
+                    });
+                } else if (q.t === 'f') {
+                    answersContainer.className = 'flex flex-col items-start gap-3 mt-4';
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'w-full max-w-md p-2 border-2 border-gray-300 rounded-lg';
+                    const submitBtn = document.createElement('button');
+                    submitBtn.textContent = 'Submit';
+                    submitBtn.className = 'bg-indigo-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-indigo-600 text-sm';
+                    submitBtn.addEventListener('click', () => checkFillInAnswer(input, index, answersContainer, feedbackEl));
+                    answersContainer.appendChild(input);
+                    answersContainer.appendChild(submitBtn);
+                }
+
+                questionDiv.appendChild(answersContainer);
+                questionDiv.appendChild(feedbackEl);
+                practiceSheetView.appendChild(questionDiv);
+
+                if (quizState[currentPart].userAnswers[index]) {
+                    redoBtn.classList.remove('hidden');
+                    const userAnswerData = quizState[currentPart].userAnswers[index];
+                    if (q.t === 'm') {
+                        Array.from(answersContainer.children).forEach(button => {
+                            button.disabled = true;
+                            const optionText = button.textContent.trim();
+                             if (optionText === q.a.trim()) button.classList.add('correct');
+                             if (optionText === userAnswerData.answer.trim() && !userAnswerData.isCorrect) button.classList.add('incorrect');
+                        });
+                    } else if (q.t === 'f') {
+                        const input = answersContainer.querySelector('input');
+                        const submit = answersContainer.querySelector('button');
+                        input.value = userAnswerData.answer;
+                        input.disabled = true;
+                        submit.disabled = true;
+                        input.classList.add(userAnswerData.isCorrect ? 'correct' : 'incorrect');
+                    }
+                }
+            });
+            
+            const backBtn = document.createElement('button');
+            backBtn.className = 'mt-8 bg-indigo-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-indigo-700 transition-colors duration-300 shadow-lg block mx-auto';
+            backBtn.innerHTML = '<span class="font-semibold">Back to Quiz</span>';
+            backBtn.addEventListener('click', togglePracticeSheetView);
+            practiceSheetView.appendChild(backBtn);
+        }
+
+        function redoPracticeSheetQuestion(questionIndex) {
+            const answerData = quizState[currentPart].userAnswers[questionIndex];
+            if (!answerData) return;
+            if (answerData.isCorrect) quizState[currentPart].score--;
+
+            quizState[currentPart].userAnswers[questionIndex] = undefined;
+            updateScoreText();
+            updateQuestionButtonStyles();
+
+            const questionContainer = document.getElementById(`ps-question-${questionIndex}`);
+            if (!questionContainer) return;
+            const question = quizData[questionIndex];
+            
+            if (question.t === 'm') {
+                const buttons = questionContainer.querySelectorAll('button.option-btn');
+                buttons.forEach(btn => {
+                    btn.disabled = false;
+                    btn.classList.remove('correct', 'incorrect');
+                });
+            } else if (question.t === 'f') {
+                const input = questionContainer.querySelector('input');
+                const submit = questionContainer.querySelector('button');
+                input.disabled = false;
+                submit.disabled = false;
+                input.value = '';
+                input.classList.remove('correct', 'incorrect');
+            }
+
+            const feedbackEl = questionContainer.querySelector('.practice-feedback');
+            if (feedbackEl) feedbackEl.innerHTML = '';
+            const redoButton = document.getElementById(`ps-redo-btn-${questionIndex}`);
+            if (redoButton) redoButton.classList.add('hidden');
+        }
+
+        function showResults() {
+            questionNavArea.classList.add('hidden');
+            questionArea.classList.add('hidden');
+            answerArea.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            prevBtn.classList.add('hidden');
+            redoBtn.classList.add('hidden');
+            feedbackArea.textContent = '';
+            resultsArea.classList.remove('hidden');
+            resultsScoreEl.innerHTML = `Your final score is ${quizState[currentPart].score} out of ${quizData.length}.`;
+            summaryEl.innerHTML = `<div class="text-center mb-4"><h3 class="text-xl font-bold text-gray-700">Review Your Answers:</h3></div>`; 
+            
+            quizState[currentPart].userAnswers.forEach((ua, index) => {
+                if (!ua) return;
+                const qData = quizData[index];
+                const resultDiv = document.createElement('div');
+                resultDiv.classList.add('mb-4', 'p-3', 'rounded-md', ua.isCorrect ? 'bg-blue-100' : 'bg-red-100');
+                const correctAnswerText = !ua.isCorrect ? `Correct answer: ${qData.a}` : '';
+                resultDiv.innerHTML = `
+                    <p class="font-semibold">${qData.n}. ${qData.q}</p>
+                    <p class="text-sm ${ua.isCorrect ? 'text-blue-700' : 'text-red-700'}">Your answer: ${ua.answer}</p>
+                    <p class="text-sm text-gray-600">${correctAnswerText}</p>`;
+                summaryEl.appendChild(resultDiv);
+            });
+        }
+        
+        function redoQuestion() {
+            const currentQuestionIndex = quizState[currentPart].currentQuestionIndex;
+            const answerData = quizState[currentPart].userAnswers[currentQuestionIndex];
+            if (!answerData) return;
+            if (answerData.isCorrect) quizState[currentPart].score--;
+            quizState[currentPart].userAnswers[currentQuestionIndex] = undefined;
+            updateScoreText();
+            showQuestion();
+        }
+
+        function redoPart() {
+            quizState[currentPart] = { userAnswers: [], score: 0, currentQuestionIndex: 0 };
+            loadQuizView();
+        }
+
+        function toggleEditMode() {
+            quizView.classList.toggle('hidden');
+            editView.classList.toggle('hidden');
+            practiceSheetView.classList.add('hidden');
+            allQuestionsView.classList.add('hidden');
+            if (!editView.classList.contains('hidden')) renderEditView();
+            exportArea.classList.add('hidden');
+        }
+
+        function renderEditView() {
+            editQuestionsContainer.innerHTML = '';
+            editQuestionNavArea.innerHTML = '';
+            quizData.forEach((q, index) => {
+                const navButton = document.createElement('button');
+                navButton.textContent = q.n;
+                navButton.className = 'question-nav-btn border-2 border-gray-300 rounded-md';
+                navButton.addEventListener('click', () => document.getElementById(`edit-q-${index}`).scrollIntoView({ behavior: 'smooth' }));
+                editQuestionNavArea.appendChild(navButton);
+                
+                const qDiv = document.createElement('div');
+                qDiv.id = `edit-q-${index}`;
+                qDiv.className = 'border p-4 rounded-lg mb-4 bg-gray-50 scroll-mt-4';
+                const correctAnserIndex = q.t === 'm' ? q.o.map(o => o.trim()).indexOf(q.a.trim()) : -1;
+
+                qDiv.innerHTML = `
+                    <div class="flex justify-between items-center mb-2">
+                        <p class="font-bold text-lg">Question ${q.n}</p>
+                        <button class="delete-question-btn bg-red-500 text-white font-bold py-1 px-3 rounded hover:bg-red-600" data-index="${index}">Delete</button>
+                    </div>
+                    <label class="edit-label">Question</label>
+                    <textarea class="edit-input question-en">${q.t === 'm' ? q.q : q.title}</textarea>
+                    <div class="options-container mt-4">
+                    ${q.t === 'm' ? q.o.map((optEn, optIndex) => `
+                            <div class="flex items-center gap-2 mb-2">
+                                <input type="radio" name="correct-answer-${index}" ${optIndex === correctAnserIndex ? 'checked' : ''}>
+                                <input type="text" class="edit-input option-en" value="${optEn}">
+                            </div>
+                        `).join('') : ''}
+                    </div>
+                `;
+                editQuestionsContainer.appendChild(qDiv);
+            });
+
+            document.querySelectorAll('.delete-question-btn').forEach(btn => btn.addEventListener('click', (e) => {
+                quizData.splice(parseInt(e.target.dataset.index, 10), 1);
+                renderEditView();
+            }));
+        }
+
+        function getEditedData() {
+            const newQuizData = [];
+            editQuestionsContainer.querySelectorAll('.border.p-4').forEach((form, index) => {
+                const q = { n: index + 1, t: 'm', q: form.querySelector('.question-en').value };
+                const optInputs = Array.from(form.querySelectorAll('.option-en'));
+                const radios = Array.from(form.querySelectorAll('input[type="radio"]'));
+                q.o = optInputs.map(input => input.value);
+                q.a = q.o[radios.findIndex(r => r.checked)];
+                newQuizData.push(q);
+            });
+            return newQuizData;
+        }
+
+        function applyToPreview() {
+            const editedData = getEditedData();
+            if (currentPart === 1) quizDataPart1 = editedData;
+            else if (currentPart === 2) quizDataPart2 = editedData;
+            else if (currentPart === 3) quizDataPart3 = editedData;
+            else if (currentPart === 4) quizDataPart4 = editedData;
+            else if (currentPart === 5) quizDataPart5 = editedData;
+            else if (currentPart === 6) quizDataPart6 = editedData;
+            else quizDataPart7 = editedData;
+            quizData = editedData;
+            toggleEditMode();
+            initializeQuiz();
+        }
+
+        function generateSaveCode() {
+            const data = getEditedData();
+            const varName = `quizDataPart${currentPart}`;
+            exportOutput.value = `let ${varName} = ${JSON.stringify(data, null, 2)};`;
+            exportArea.classList.remove('hidden');
+        }
+
+        part1Btn.addEventListener('click', () => switchPart(1));
+        part2Btn.addEventListener('click', () => switchPart(2));
+        part3Btn.addEventListener('click', () => switchPart(3));
+        part4Btn.addEventListener('click', () => switchPart(4));
+        part5Btn.addEventListener('click', () => switchPart(5));
+        part6Btn.addEventListener('click', () => switchPart(6));
+        part7Btn.addEventListener('click', () => switchPart(7));
+        practiceSheetBtn.addEventListener('click', togglePracticeSheetView);
+        showAllBtn.addEventListener('click', toggleAllQuestionsView);
+        
+        prevBtn.addEventListener('click', () => {
+            if (quizState[currentPart].currentQuestionIndex > 0) {
+                quizState[currentPart].currentQuestionIndex--;
+                showQuestion();
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            const allAnswered = quizState[currentPart].userAnswers.filter(Boolean).length === quizData.length;
+            if (quizState[currentPart].currentQuestionIndex < quizData.length - 1 && !allAnswered) {
+                quizState[currentPart].currentQuestionIndex++;
+                showQuestion();
+            } else showResults();
+        });
+        
+        restartBtn.addEventListener('click', startQuiz);
+        redoBtn.addEventListener('click', redoQuestion);
+        redoPartBtn.addEventListener('click', redoPart);
+        editQuizBtn.addEventListener('click', toggleEditMode);
+        applyPreviewBtn.addEventListener('click', applyToPreview);
+        generateSaveCodeBtn.addEventListener('click', generateSaveCode);
+        cancelEditBtn.addEventListener('click', toggleEditMode);
+        addQuestionBtn.addEventListener('click', () => {
+            quizData.push({ n: quizData.length + 1, t: 'm', q: "New Question", o: ["A", "B", "C", "D"], a: "A" });
+            renderEditView();
+        });
+        exportOutput.addEventListener('click', () => {
+            exportOutput.select();
+            document.execCommand('copy');
+            copyFeedbackEl.textContent = 'Code copied!';
+            setTimeout(() => { copyFeedbackEl.textContent = '' }, 2000);
+        });
+
+        window.addEventListener('beforeunload', e => { e.preventDefault(); e.returnValue = ''; });
+
+        initializeQuiz();
+    </script>
+</body>
+</html>
